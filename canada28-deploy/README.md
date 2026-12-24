@@ -1,40 +1,38 @@
-# 加拿大28三组龙虎网页（部署模板）
+# 加拿大28龙虎网页（Cloudflare Workers 免费版）
+
+这个版本将原来的 Express 服务改为 Cloudflare Workers，并用静态资源托管前端。
+API Key 只放在 Cloudflare 的 Secret 中，不会写进网页代码。
+
+## 部署前
+1. 到开奖 API 服务商后台撤销曾经在截图中露出的旧 Key，重新生成新 Key。
+2. 不要把新 Key 发到聊天或 GitHub 仓库。
+
+## 上传到 GitHub
+将本文件夹中的 `src/`、`public/`、`wrangler.json` 上传到你连接 Render 的同一个 GitHub 仓库中的 `canada28-deploy/` 目录（可覆盖旧文件）。
+确保目录结构是：
+- canada28-deploy/wrangler.json
+- canada28-deploy/src/index.js
+- canada28-deploy/public/index.html
+
+## Cloudflare 部署
+1. 登录 https://dash.cloudflare.com/
+2. 打开 Workers & Pages → Create application → Workers。
+3. 选择 Import a repository，连接 GitHub 并选择 `canada28-dashboard` 仓库。
+4. Root directory 填 `canada28-deploy`。
+5. Deploy command 填 `npx wrangler deploy`。如果页面要求 Build command，可留空；若不允许留空，填 `npm install`。
+6. 部署完成后，打开 Worker → Settings → Variables and Secrets → Add。
+7. 添加以下变量：
+   - `CANADA28_API_BASE`（Text）：`https://www.pc28.work`
+   - `CANADA28_API_KEY`（Secret）：填你刚重新生成的 API Key
+8. 如果 API 服务商文档给出的认证头/路径与默认值不同，再按文档添加：
+   - `CANADA28_KEY_HEADER`（Text，默认 `X-Api-Key`）
+   - `CANADA28_KEY_PREFIX`（Text，默认空）
+   - `CANADA28_DATA_PATH`（Text，默认 `/api/kj?format=json&nbr=1`）
+   - `CANADA28_HISTORY_PATH`（Text，默认 `/api/kj?format=json&nbr=100`）
+9. 保存并 Deploy。打开 Worker 的 `workers.dev` 地址，网页会自动加载。
+
+## 免费额度
+Cloudflare Workers Free 当前包含每天 100,000 次请求；超出免费额度时请求会受限。请在 Cloudflare 账户中确认当前显示的计划和额度。
 
 ## 重要说明
-这是一个可部署的前后端模板，不是已经上线的网站。**尚未接入或验证任何具体供应商**，因此目前不会显示真实开奖。不要把未验证的 API 地址或密钥填入生产环境。
-
-## 需要从 API 供应商取得的资料
-1. API 基础地址（`CANADA28_API_BASE`）
-2. API Key
-3. Key 的认证方式：请求头名称（通常是 `Authorization` 或 `X-API-Key`）及前缀（通常 `Bearer ` 或空）
-4. 最新开奖 endpoint 路径
-5. 历史开奖 endpoint 路径及参数
-6. 返回 JSON 示例（需包含期号、三位号码、开奖时间）
-
-已按 PC28.work 文档配置默认值：`https://www.pc28.work`、`X-Api-Key` 请求头、`/api/kj?format=json&nbr=1` 最新期、`/api/kj?format=json&nbr=100` 历史。前端解析文档示例中的 `items[]`、`drawNbr`、`number`、`sum`。如供应商返回结构有变化，仍需按实际响应调整。
-
-## 部署到 Render
-1. 先在 [PC28.work 账号/API Key 页面](https://www.pc28.work/login?redirect=/app) 注册或登录，并在“我的”中生成 API Key（文档说 Key 明文只显示一次）。不要把 Key 发给任何人。\n2. 将本文件夹内容推送到你自己的 GitHub 仓库。
-3. 在 Render 创建 **Web Service**，连接仓库，Runtime 选 Node。
-4. Build Command 填 `npm install`；Start Command 填 `npm start`。
-5. 在 Environment 设置以下变量：
-   - `CANADA28_API_BASE`：默认 `https://www.pc28.work`
-   - `CANADA28_API_KEY`：你的密钥（仅服务器端）
-   - `CANADA28_KEY_HEADER`：默认 `X-Api-Key`
-   - `CANADA28_KEY_PREFIX`：留空
-   - `CANADA28_DATA_PATH`：默认 `/api/kj?format=json&nbr=1`
-   - `CANADA28_HISTORY_PATH`：默认 `/api/kj?format=json&nbr=100`
-6. 部署后先打开 `/api/health`，确认 `configured: true`，再打开首页检查真实数据。
-
-## 本地测试
-Node.js 20+：
-```bash
-npm install express
-npm start
-```
-访问 http://localhost:3000
-
-## 安全
-- 不要把 API Key 写入 `public/` 文件或前端 JavaScript。
-- 不要把密钥发到公开聊天、公开仓库或截图。
-- API 使用方应确认服务商合法性、数据来源、使用许可、稳定性与费用。
+本包只完成 Cloudflare 运行环境适配。上游 API 的域名、路径、认证头和返回 JSON 字段仍需以你的 API 服务商实际文档/测试结果为准；部署成功不等于开奖接口已验证成功。
