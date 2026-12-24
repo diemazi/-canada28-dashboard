@@ -9,7 +9,7 @@
 </style>
 </head>
 <body><main class="wrap">
-<header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最近两个月 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最近两个月</button></header>
+<header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
 <div class="card"><h2>最新开奖号码</h2><div class="balls" id="balls">等待数据…</div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
@@ -18,14 +18,15 @@
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
 <div class="card wide"><h2>单跳八次爆点统计</h2><p class="muted">龙→虎或虎→龙算一次单跳；连续相同会中断并重新计数；“和”显示在记录中，但完全跳过、不增加次数、不打断交替。</p><div class="jump-grid" id="jumpStats">等待数据…</div></div>
 <div class="card wide"><h2>历史爆点明细</h2><div class="muted" style="margin-bottom:8px">每次连续交替达到8次均记录。爆点后延续跳数统计到出现相同龙虎而中断；仍未中断的显示“进行中”。</div><div class="event-list tablewrap"><table><thead><tr><th>龙虎组别</th><th>爆点期号</th><th>爆点时间</th><th>爆点后延续跳数</th><th>中断期号</th><th>状态</th></tr></thead><tbody id="events"><tr><td colspan="6">等待数据…</td></tr></tbody></table></div></div>
-<div class="card wide"><h2>全部历史开奖记录（统计使用全部数据，表格按最新100期展示）</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>开奖时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
-</section><p class="foot">说明：数据按期号去重并从旧到新计算。历史爆点统计覆盖所选日期范围内接口实际返回的全部有效记录；表格为避免浏览器卡顿只显示最新100期，但不影响统计。单跳只描述历史结果，不代表下一期概率或投注建议。</p>
+<div class="card wide"><h2>最近2,000期开奖记录（统计使用全部数据，表格按最新100期展示）</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>开奖时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
+</section><p class="foot">说明：数据按期号去重并从旧到新计算。统计最多使用最新2,000期有效记录；表格为避免浏览器卡顿只显示最新100期，但不影响统计。单跳只描述历史结果，不代表下一期概率或投注建议。</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const pairs=[[0,1,'第一位 vs 第二位','12'],[0,2,'第一位 vs 第三位','13'],[1,2,'第二位 vs 第三位','23']];
 const compare=(a,b)=>a>b?'龙':a<b?'虎':'和';
 const klass=v=>v==='龙'?'dragon':v==='虎'?'tiger':'tie';
+const MAX_RECORDS=2000;
 let allRows=[];
 let archiveMeta={scannedMonths:0,monthsWithData:0};
 let lastLiveCheck=0;
@@ -103,7 +104,7 @@ async function load(){
     for(const r of data.rows||[])collected.set(String(r.issue),r);
    }
    completed+=batch.length;
-   allRows=[...collected.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+   allRows=[...collected.values()].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,MAX_RECORDS);
    archiveMeta={scannedMonths:completed,monthsWithData};
    $('coverage').textContent=`已完成 ${completed}/${months.length} 个月 · ${allRows.length.toLocaleString()} 期`;
    if(allRows.length)render(allRows,archiveMeta);
@@ -125,7 +126,7 @@ async function pollLatest(){
    const day=String(r.time||'').slice(0,10);
    if((!day||(day>=from&&day<=to)) && r.issue!=null) map.set(String(r.issue),r);
   }
-  const next=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+  const next=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,MAX_RECORDS);
   const changed=next.length!==allRows.length || (next[0]&&allRows[0]&&(String(next[0].issue)!==String(allRows[0].issue)||JSON.stringify(next[0].n)!==JSON.stringify(allRows[0].n)||String(next[0].time)!==String(allRows[0].time)));
   allRows=next;
   lastLiveCheck=Date.now();
@@ -137,5 +138,5 @@ async function pollLatest(){
   $('status').className='status error';
  }
 }
-$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setMonth(start.getMonth()-2);$('fromDate').value=start.toISOString().slice(0,10);$('toDate').value=now.toISOString().slice(0,10);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setMonth(twoMonthsAgo.getMonth()-2);$('fromDate').value=twoMonthsAgo.toISOString().slice(0,10);$('toDate').value=today.toISOString().slice(0,10);load();setInterval(pollLatest,10000);
+$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setDate(start.getDate()-5);$('fromDate').value=start.toISOString().slice(0,10);$('toDate').value=now.toISOString().slice(0,10);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setDate(twoMonthsAgo.getDate()-5);$('fromDate').value=twoMonthsAgo.toISOString().slice(0,10);$('toDate').value=today.toISOString().slice(0,10);load();setInterval(pollLatest,10000);
 </script></body></html>
