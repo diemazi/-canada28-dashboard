@@ -69,15 +69,17 @@ export default {
           return json({ ok: false, source: "jnd28-kj.net", kv: "unavailable", error: error?.message || String(error) }, 503);
         }
       }
-      const ageMs = snapshot?.syncedAt ? Math.max(0, Date.now() - Date.parse(snapshot.syncedAt)) : null;
+      const parsedSyncTime = snapshot?.syncedAt ? Date.parse(snapshot.syncedAt) : NaN;
+      const ageMs = Number.isFinite(parsedSyncTime) ? Math.max(0, Date.now() - parsedSyncTime) : null;
+      const snapshotFresh = ageMs !== null && ageMs <= 120000;
       return json({
-        ok: !!env.DRAW_KV,
+        ok: !!env.DRAW_KV && snapshotFresh,
         source: "jnd28-kj.net",
         kv: env.DRAW_KV ? "connected" : "missing",
         snapshot: snapshot ? {
           syncedAt: snapshot.syncedAt,
           ageSeconds: ageMs == null ? null : Math.floor(ageMs / 1000),
-          stale: ageMs == null || ageMs > 120000,
+          stale: !snapshotFresh,
           latestIssue: snapshot.latestIssue,
           rowCount: Array.isArray(snapshot.rows) ? snapshot.rows.length : 0
         } : null,
