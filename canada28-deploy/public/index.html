@@ -81,27 +81,32 @@ async function load(){
  const collected=new Map();let monthsWithData=0;
  allRows=[];archiveMeta={scannedMonths:months.length,monthsWithData:0};
  try{
-  for(let i=0;i<months.length;i++){
-   const m=months[i];
-   $('status').textContent=`正在获取第 ${i+1}/${months.length} 个月：${m.from} 至 ${m.to}`;
-   $('coverage').textContent=`已完成 ${i}/${months.length} 个月`;
-   let data=null,lastError=null;
-   for(let attempt=0;attempt<2;attempt++){
-    try{
-     const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store'});
-     data=await res.json();
-     if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
-     break;
-    }catch(e){lastError=e;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,1500));}
+  let completed=0;
+  const concurrency=4;
+  for(let base=0;base<months.length;base+=concurrency){
+   const batch=months.slice(base,base+concurrency);
+   $('status').textContent=`正在并行获取历史数据：${Math.min(base+1,months.length)}-${Math.min(base+batch.length,months.length)}/${months.length} 个月`;
+   const batchResults=await Promise.all(batch.map(async m=>{
+    let lastError=null;
+    for(let attempt=0;attempt<3;attempt++){
+     try{
+      const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store'});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
+      return {m,data};
+     }catch(e){lastError=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));}
+    }
+    throw new Error(`获取 ${m.from} 这一个月失败：${lastError?.message||'未知错误'}`);
+   }));
+   for(const {data} of batchResults){
+    if((data.rows||[]).length)monthsWithData++;
+    for(const r of data.rows||[])collected.set(String(r.issue),r);
    }
-   if(!data)throw new Error(`获取 ${m.from} 这一个月失败：${lastError?.message||'未知错误'}。已完成 ${i}/${months.length} 个月，请稍后重试。`);
-   if((data.rows||[]).length)monthsWithData++;
-   for(const r of data.rows||[])collected.set(String(r.issue),r);
+   completed+=batch.length;
    allRows=[...collected.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
-   archiveMeta={scannedMonths:i+1,monthsWithData};
-   $('coverage').textContent=`已完成 ${i+1}/${months.length} 个月 · ${allRows.length.toLocaleString()} 期`;
+   archiveMeta={scannedMonths:completed,monthsWithData};
+   $('coverage').textContent=`已完成 ${completed}/${months.length} 个月 · ${allRows.length.toLocaleString()} 期`;
    if(allRows.length)render(allRows,archiveMeta);
-   if(i<months.length-1)await new Promise(resolve=>setTimeout(resolve,700));
   }
   if(!allRows.length)throw new Error('接口请求成功，但所选日期范围内没有可用开奖记录。');
   $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · 已扫描 ${months.length} 个月 · 实时监控每10秒检查`;$('status').className='status good';
