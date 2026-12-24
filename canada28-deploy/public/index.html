@@ -26,7 +26,7 @@
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
-<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="balls" id="balls">等待数据…</div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><button id="revealAll" type="button">全部刮开</button><span class="scratch-hint">用鼠标或手指刮开三个圆片</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
+<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="balls" id="balls">等待数据…</div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
 <div class="card"><h2>数据来源</h2><div class="result" style="font-size:18px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
@@ -81,11 +81,16 @@ function drawScratchCard(canvas,index){
  const scratch=e=>{
   const rect=canvas.getBoundingClientRect(),scaleX=w/rect.width,scaleY=h/rect.height;
   const p={x:(e.clientX-rect.left)*scaleX,y:(e.clientY-rect.top)*scaleY};
-  if(!drawing){drawing=true;last=p;return;}
-  ctx.globalCompositeOperation='destination-out';ctx.lineWidth=30;ctx.lineCap='round';ctx.lineJoin='round';
+  if(!drawing||!last)return;
+  ctx.globalCompositeOperation='destination-out';ctx.lineWidth=34;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;
  };
- canvas.addEventListener('pointerdown',e=>{if(scratchRevealed[index])return;canvas.setPointerCapture(e.pointerId);drawing=true;last=null;scratch(e);});
+ canvas.addEventListener('pointerdown',e=>{
+  if(scratchRevealed[index]||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  const rect=canvas.getBoundingClientRect();
+  drawing=true;last={x:(e.clientX-rect.left)*(w/rect.width),y:(e.clientY-rect.top)*(h/rect.height)};
+ });
  canvas.addEventListener('pointermove',e=>{if(drawing&&!scratchRevealed[index])scratch(e);});
  const stop=()=>{
   if(!drawing)return;drawing=false;last=null;
@@ -120,7 +125,7 @@ function setScratchMode(enabled){
  if(enabled&&allRows.length)renderScratch(allRows[0],true);
 }
 $('scratchMode').addEventListener('change',e=>setScratchMode(e.target.checked));
-$('revealAll').addEventListener('click',()=>{[0,1,2].forEach(revealScratch);});
+
 function render(rows,meta){
  if(!rows.length) throw new Error('接口返回成功，但所选日期范围没有可用开奖记录。请扩大日期范围。');
  const newest=rows[0];
