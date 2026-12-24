@@ -9,8 +9,8 @@
 </style>
 </head>
 <body><main class="wrap">
-<header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动分月获取 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取全部历史</button></header>
-<div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date" value="2024-01-01"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
+<header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最近两个月 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最近两个月</button></header>
+<div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
 <div class="card"><h2>最新开奖号码</h2><div class="balls" id="balls">等待数据…</div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
@@ -137,5 +137,5 @@ async function pollLatest(){
   $('status').className='status error';
  }
 }
-$('refresh').onclick=load;$('load').onclick=load;$('toDate').value=new Date().toISOString().slice(0,10);load();setInterval(pollLatest,10000);
+$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setMonth(start.getMonth()-2);$('fromDate').value=start.toISOString().slice(0,10);$('toDate').value=now.toISOString().slice(0,10);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setMonth(twoMonthsAgo.getMonth()-2);$('fromDate').value=twoMonthsAgo.toISOString().slice(0,10);$('toDate').value=today.toISOString().slice(0,10);load();setInterval(pollLatest,10000);
 </script></body></html>
