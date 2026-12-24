@@ -27,8 +27,7 @@
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
-<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="latest-result-row"><div class="balls" id="balls">等待数据…</div><div class="latest-sum"><span class="muted">本期和值</span><strong id="latestSum">--</strong></div></div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><p class="muted" id="countdown" style="margin:0">下期倒计时：--:--</p><button id="musicButton" type="button" style="padding:6px 10px">▶ 一键播放《梦醒时分》</button>
-<div id="musicPlayerWrap" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none"><iframe id="musicPlayer" width="1" height="1" src="about:blank" title="梁静茹 - 梦醒时分" frameborder="0" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div></div>
+<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="latest-result-row"><div class="balls" id="balls">等待数据…</div><div class="latest-sum"><span class="muted">本期和值</span><strong id="latestSum">--</strong></div></div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><p class="muted" id="countdown" style="margin:0">下期倒计时：--:--</p><button id="chooseMusicButton" type="button" style="padding:6px 10px">♫ 上传歌曲</button><button id="musicButton" type="button" style="padding:6px 10px" disabled>▶ 播放</button><span id="musicName" class="muted">尚未选择歌曲</span><input id="musicFileInput" type="file" accept="audio/*" style="display:none"><audio id="customAudio" preload="metadata"></audio></div></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
 <div class="card"><h2>数据来源</h2><div class="result" style="font-size:16px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
@@ -135,20 +134,64 @@ $('scratchMode').addEventListener('change',e=>{
  setScratchMode(e.target.checked);
 });
 setScratchMode(savedScratchMode);
-let musicPlaying=false;
-$('musicButton').addEventListener('click',()=>{
- const frame=$('musicPlayer');
- if(!frame)return;
- if(!musicPlaying){
-   frame.src='https://www.youtube.com/embed/8qWzIrqGOdo?autoplay=1&playsinline=1&controls=0';
-   musicPlaying=true;
-   $('musicButton').textContent='⏸ 停止播放《梦醒时分》';
- }else{
-   frame.src='about:blank';
-   musicPlaying=false;
-   $('musicButton').textContent='▶ 播放《梦醒时分》';
- }
+const musicDbName='canada28-custom-music';
+let currentMusicUrl='';
+function openMusicDb(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(musicDbName,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function saveMusicBlob(blob,name){
+ const db=await openMusicDb();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('tracks','readwrite');
+  tx.objectStore('tracks').put({blob,name},'current');
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+ });
+ db.close();
+}
+async function loadMusicBlob(){
+ const db=await openMusicDb();
+ const value=await new Promise((resolve,reject)=>{
+  const req=db.transaction('tracks','readonly').objectStore('tracks').get('current');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ db.close();return value;
+}
+function setCurrentMusic(blob,name){
+ const audio=$('customAudio');
+ if(currentMusicUrl)URL.revokeObjectURL(currentMusicUrl);
+ currentMusicUrl=URL.createObjectURL(blob);
+ audio.src=currentMusicUrl;
+ $('musicName').textContent=name;
+ $('musicButton').disabled=false;
+ $('musicButton').textContent='▶ 播放';
+}
+$('chooseMusicButton').addEventListener('click',()=>$('musicFileInput').click());
+$('musicFileInput').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith('audio/')){alert('请选择音频文件');return;}
+ try{await saveMusicBlob(file,file.name);setCurrentMusic(file,file.name);}
+ catch(err){alert('歌曲保存失败，请尝试较小的音频文件。');}
+ e.target.value='';
 });
+$('musicButton').addEventListener('click',async()=>{
+ const audio=$('customAudio');
+ if(!audio.src)return;
+ if(audio.paused){
+  try{await audio.play();$('musicButton').textContent='⏸ 暂停';}
+  catch(err){alert('这首歌曲暂时无法播放，请重新选择音频文件。');}
+ }else{audio.pause();$('musicButton').textContent='▶ 播放';}
+});
+$('customAudio').addEventListener('ended',()=>$('musicButton').textContent='▶ 播放');
+$('customAudio').addEventListener('pause',()=>{if($('musicButton'))$('musicButton').textContent='▶ 播放';});
+(async()=>{
+ try{const saved=await loadMusicBlob();if(saved&&saved.blob)setCurrentMusic(saved.blob,saved.name||'自定义歌曲');}
+ catch(err){$('musicName').textContent='请选择歌曲文件';}
+})();
 
 let nextDrawAt=0;
 function setNextDrawTime(drawTime){
