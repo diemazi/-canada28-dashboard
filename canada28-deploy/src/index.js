@@ -56,9 +56,12 @@ export default {
           const chunk = chunks[index];
           // 上游历史接口示例使用 %20 编码日期中的空格；
           // 不使用 URLSearchParams（它会把空格编码成 +），避免上游解析不一致。
-          const apiUrl = "https://jnd28-kj.net/api/search?start_date=" +
-            encodeURIComponent(chunk.start) + "&end_date=" +
-            encodeURIComponent(chunk.end);
+          // 实时接口直接读取原站最新开奖，不能用历史日期搜索接口冒充实时数据。
+          const apiUrl = isLatest
+            ? "https://jnd28-kj.net/api/latest"
+            : "https://jnd28-kj.net/api/search?start_date=" +
+              encodeURIComponent(chunk.start) + "&end_date=" +
+              encodeURIComponent(chunk.end);
           const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
           const cached = await cache.match(cacheKey);
@@ -133,7 +136,7 @@ export default {
             /^(draw_number|drawNumber|drawNbr|issue|period|expect)$/i.test(k)
           ) || keys.some(k => /^canada28_num_?[123]$/i.test(k));
           if (looksLikeRow) return [value];
-          const containers = ["data", "rows", "items", "list", "records", "result", "results"];
+          const containers = ["data", "rows", "items", "list", "records", "result", "results", "latest", "last", "current"];
           for (const key of containers) {
             if (value[key] != null) {
               const found = collectItems(value[key], depth + 1);
