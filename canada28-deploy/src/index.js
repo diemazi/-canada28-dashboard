@@ -61,8 +61,15 @@ export default {
           let data = null;
           const cached = await cache.match(cacheKey);
           if (cached) {
-            data = await cached.json();
-          } else {
+            const cachedData = await cached.json();
+            // 空数组可能是上游临时无数据时产生的旧缓存，不能长期沿用。
+            if (Array.isArray(cachedData) && cachedData.length > 0) {
+              data = cachedData;
+            } else {
+              await cache.delete(cacheKey);
+            }
+          }
+          if (data === null) {
             let response;
             for (let attempt = 0; attempt < 4; attempt++) {
               response = await fetch(api.toString(), {
@@ -84,13 +91,16 @@ export default {
             if (!Array.isArray(data)) {
               throw new Error("开奖接口返回格式不是数组");
             }
-            const cacheResponse = new Response(JSON.stringify(data), {
-              headers: {
-                "content-type": "application/json; charset=utf-8",
-                "cache-control": "public, max-age=21600"
-              }
-            });
-            await cache.put(cacheKey, cacheResponse);
+            // 只有确实有开奖记录时才缓存；空数组不缓存，避免空结果锁死6小时。
+            if (data.length > 0) {
+              const cacheResponse = new Response(JSON.stringify(data), {
+                headers: {
+                  "content-type": "application/json; charset=utf-8",
+                  "cache-control": "public, max-age=21600"
+                }
+              });
+              await cache.put(cacheKey, cacheResponse);
+            }
           }
           results.push(data);
           if (index < chunks.length - 1 && !cached) {
