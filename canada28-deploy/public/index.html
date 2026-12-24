@@ -138,11 +138,16 @@ setScratchMode(savedScratchMode);
 let musicPlaying=false;
 $('musicButton').addEventListener('click',()=>{
  const frame=$('musicPlayer');
- if(!frame||!frame.contentWindow)return;
- const command=musicPlaying?'pauseVideo':'playVideo';
- frame.contentWindow.postMessage(JSON.stringify({event:'command',func:command,args:[]}),'*');
- musicPlaying=!musicPlaying;
- $('musicButton').textContent=musicPlaying?'⏸ 暂停《梦醒时分》':'▶ 播放《梦醒时分》';
+ if(!frame)return;
+ if(!musicPlaying){
+   frame.src='https://www.youtube.com/embed/8qWzIrqGOdo?autoplay=1&playsinline=1&controls=1';
+   musicPlaying=true;
+   $('musicButton').textContent='⏸ 停止播放《梦醒时分》';
+ }else{
+   frame.src='about:blank';
+   musicPlaying=false;
+   $('musicButton').textContent='▶ 播放《梦醒时分》';
+ }
 });
 
 let nextDrawAt=0;
