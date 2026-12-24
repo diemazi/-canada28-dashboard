@@ -57,11 +57,11 @@ export default {
           // 上游历史接口示例使用 %20 编码日期中的空格；
           // 不使用 URLSearchParams（它会把空格编码成 +），避免上游解析不一致。
           // 实时接口直接读取原站最新开奖，不能用历史日期搜索接口冒充实时数据。
-          const apiUrl = isLatest
-            ? "https://jnd28-kj.net/api/latest"
-            : "https://jnd28-kj.net/api/search?start_date=" +
-              encodeURIComponent(chunk.start) + "&end_date=" +
-              encodeURIComponent(chunk.end);
+          // 实时轮询也查询最近三天的完整开奖记录，而不是只取单条 latest。
+          // 这样浏览器休眠、网络中断或漏检后，下一次轮询能补齐中间遗漏期数。
+          const apiUrl = "https://jnd28-kj.net/api/search?start_date=" +
+            encodeURIComponent(chunk.start) + "&end_date=" +
+            encodeURIComponent(chunk.end);
           const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
           const cached = await cache.match(cacheKey);
