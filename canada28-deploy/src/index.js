@@ -48,26 +48,55 @@ export default {
           cursor = new Date(chunkEnd.getTime() + 86400000);
         }
 
-        const results = await Promise.all(chunks.map(async chunk => {
+        // 逐月串行请求，避免同时请求数十个月触发 jnd28-kj.net 的 HTTP 429 限流。
+        // 每个月缓存 6 小时；新开奖由 /api/latest 单独补充。
+        const cache = caches.default;
+        const results = [];
+        for (let index = 0; index < chunks.length; index++) {
+          const chunk = chunks[index];
           const api = new URL("https://jnd28-kj.net/api/search");
           api.searchParams.set("start_date", chunk.start);
           api.searchParams.set("end_date", chunk.end);
-
-          const response = await fetch(api.toString(), {
-            headers: { "Accept": "application/json" },
-            cf: { cacheTtl: 0, cacheEverything: false }
-          });
-
-          if (!response.ok) {
-            throw new Error("开奖接口返回 HTTP " + response.status);
+          const cacheKey = new Request(api.toString(), { method: "GET" });
+          let data = null;
+          const cached = await cache.match(cacheKey);
+          if (cached) {
+            data = await cached.json();
+          } else {
+            let response;
+            for (let attempt = 0; attempt < 4; attempt++) {
+              response = await fetch(api.toString(), {
+                headers: {
+                  "Accept": "application/json",
+                  "User-Agent": "Canada28Dashboard/1.0"
+                }
+              });
+              if (response.status !== 429 && response.status < 500) break;
+              if (attempt < 3) {
+                const waitMs = Math.min(15000, 2000 * (2 ** attempt));
+                await new Promise(resolve => setTimeout(resolve, waitMs));
+              }
+            }
+            if (!response.ok) {
+              throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
+            }
+            data = await response.json();
+            if (!Array.isArray(data)) {
+              throw new Error("开奖接口返回格式不是数组");
+            }
+            const cacheResponse = new Response(JSON.stringify(data), {
+              headers: {
+                "content-type": "application/json; charset=utf-8",
+                "cache-control": "public, max-age=21600"
+              }
+            });
+            await cache.put(cacheKey, cacheResponse);
           }
-
-          const data = await response.json();
-          if (!Array.isArray(data)) {
-            throw new Error("开奖接口返回格式不是数组");
+          results.push(data);
+          if (index < chunks.length - 1 && !cached) {
+            await new Promise(resolve => setTimeout(resolve, 1200));
           }
-          return data;
-        }));
+        }
 
         const map = new Map();
 
