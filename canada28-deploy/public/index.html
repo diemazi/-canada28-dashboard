@@ -251,7 +251,8 @@ async function pollLatest(){
   const liveRows=Array.isArray(data.rows)?data.rows:[];
   if(!liveRows.length) throw new Error('上游实时接口没有返回开奖记录，不能判定同步正常');
   const sourceLatest=liveRows.reduce((a,b)=>Number(a.issue)>Number(b.issue)?a:b);
-  const currentLatest=allRows[0];\n  const hasNewDraw=!!(currentLatest && Number(sourceLatest.issue)>Number(currentLatest.issue));
+  const currentLatest=allRows[0];
+  const hasNewDraw=!!(currentLatest && Number(sourceLatest.issue)>Number(currentLatest.issue));
   if(currentLatest && Number(sourceLatest.issue)<Number(currentLatest.issue)){
    throw new Error('上游最新期号 '+sourceLatest.issue+' 落后于仪表盘 '+currentLatest.issue+'，已停止显示“同步正常”并继续重试');
   }
@@ -274,7 +275,8 @@ async function pollLatest(){
   const changed=next.length!==allRows.length || (next[0]&&allRows[0]&&(String(next[0].issue)!==String(allRows[0].issue)||JSON.stringify(next[0].n)!==JSON.stringify(allRows[0].n)||String(next[0].time)!==String(allRows[0].time)));
   allRows=next;
   lastLiveCheck=Date.now();
-  if(changed) render(allRows,archiveMeta);\n  if(hasNewDraw) playDrawSound();
+  if(changed) render(allRows,archiveMeta);
+  if(hasNewDraw) playDrawSound();
   const newest=allRows[0];
   if(!newest || Number(newest.issue)!==Number(sourceLatest.issue)) throw new Error('源站最新期号 '+sourceLatest.issue+' 与统计页最新期号 '+(newest?.issue||'无')+' 不一致');
   $('status').textContent=`自动同步正常 · 源站与统计页均为 ${sourceLatest.issue} · 最近检查 ${new Date(lastLiveCheck).toLocaleTimeString()} · 最近 ${allRows.length.toLocaleString()} 期`;
