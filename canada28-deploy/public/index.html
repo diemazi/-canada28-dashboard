@@ -21,7 +21,7 @@
 .scratch-actions button{padding:7px 12px;font-size:10px}
 .scratch-sum{font-size:16px;font-weight:900;color:var(--red);margin-left:4px}
 .scratch-hint{font-size:9px;color:var(--muted)}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:15px;font-weight:800}.ball.digit-low{color:#159447!important}.ball.digit-high{color:#d9273b!important}.scratch-value.digit-low{color:#159447!important}.scratch-value.digit-high{color:#d9273b!important}.tablewrap td.digit-low{color:#35c978!important}.tablewrap td.digit-high{color:#ff626f!important}.result{font-size:17px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:14px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:11px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{font-size:10px;padding:7px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:9px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:9px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
-</style>
+.draw-popup{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:#050a16cc;backdrop-filter:blur(5px)}.draw-popup.show{display:flex}.draw-popup-card{width:min(390px,100%);padding:24px;border:1px solid #45618a;border-radius:18px;background:linear-gradient(145deg,#1b2a45,#101a2d);box-shadow:0 20px 70px #0009;text-align:center}.draw-popup-card h2{margin:0 0 8px;font-size:22px;color:#f4c66a}.draw-popup-card p{margin:8px 0;color:var(--muted)}.draw-popup-balls{display:flex;justify-content:center;gap:12px;margin:18px 0}.draw-popup-ball{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fff,#b7c4d8);color:#d9273b;font-size:22px;font-weight:900}.draw-popup-sum{font-size:17px;font-weight:800;margin-bottom:18px}.draw-popup-card button{min-width:120px;padding:10px 24px;background:#31527e}</style>
 </head>
 <body><main class="wrap">
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
@@ -35,7 +35,7 @@
 <div class="card wide"><h2>单跳八次爆点统计</h2><p class="muted">第一次出现龙或虎确定起始方向；跟随方向开出相同结果算中奖并重置单跳。开出相反结果或“和”各算一次单跳；出现“和”后暂停下注，连续每一期“和”都继续累计单跳，直到重新开出龙或虎才恢复下注并以该结果作为新方向。</p><div class="jump-grid" id="jumpStats">等待数据…</div></div>
 <div class="card wide"><h2>历史爆点明细</h2><div class="muted" style="margin-bottom:8px">每次连续单跳达到8期均记录。单跳包含相反龙虎结果及每一期和局；和局期间暂停下注，重新出现龙或虎后恢复下注；跟随方向中奖时本轮单跳结束。</div><div class="event-list tablewrap"><table><thead><tr><th>龙虎组别</th><th>爆点期号</th><th>爆点时间</th><th>爆点后延续跳数</th><th>中断期号</th><th>状态</th></tr></thead><tbody id="events"><tr><td colspan="6">等待数据…</td></tr></tbody></table></div></div>
 <div class="card wide"><h2>最近2,000期开奖记录（统计使用全部数据，表格按最新100期展示）</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>开奖时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
-</section><p class="foot">说明：数据按期号去重并从旧到新计算。统计最多使用最新2,000期有效记录；表格为避免浏览器卡顿只显示最新100期，但不影响统计。单跳只描述历史结果，不代表下一期概率或投注建议。</p>
+</section><div class="draw-popup" id="drawPopup" role="dialog" aria-modal="true" aria-labelledby="drawPopupTitle"><div class="draw-popup-card"><h2 id="drawPopupTitle">🎉 已经开奖了！</h2><p id="drawPopupIssue">最新开奖信息</p><div class="draw-popup-balls" id="drawPopupBalls"></div><div class="draw-popup-sum" id="drawPopupSum"></div><p id="drawPopupTime"></p><button id="drawPopupClose" type="button">知道了</button></div></div><p class="foot">说明：数据按期号去重并从旧到新计算。统计最多使用最新2,000期有效记录；表格为避免浏览器卡顿只显示最新100期，但不影响统计。单跳只描述历史结果，不代表下一期概率或投注建议。</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -46,6 +46,20 @@ const MAX_RECORDS=2000;
 let allRows=[];
 let archiveMeta={scannedMonths:0,monthsWithData:0};
 let lastLiveCheck=0;
+const DRAW_NOTICE_KEY='canada28-last-notified-draw';
+let lastNotifiedDrawIssue=localStorage.getItem(DRAW_NOTICE_KEY)||'';
+function showDrawPopup(row){
+ if(!row||!Array.isArray(row.n))return;
+ $('drawPopupIssue').textContent='第 '+row.issue+' 期';
+ $('drawPopupBalls').innerHTML=row.n.map(v=>'<span class="draw-popup-ball">'+v+'</span>').join('');
+ $('drawPopupSum').textContent='和值：'+row.n.reduce((sum,v)=>sum+Number(v),0);
+ $('drawPopupTime').textContent='开奖时间：'+(row.time||'以源站记录为准');
+ $('drawPopup').classList.add('show');
+}
+function closeDrawPopup(){$('drawPopup').classList.remove('show');}
+$('drawPopupClose').addEventListener('click',closeDrawPopup);
+$('drawPopup').addEventListener('click',e=>{if(e.target===$('drawPopup'))closeDrawPopup();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawPopup();});
 function computeJump(rows,i,j){
  const chronological=[...rows].sort((a,b)=>Number(a.issue)-Number(b.issue));
  let direction=null, paused=false, jumps=0, active=null, events=[];
@@ -292,6 +306,8 @@ async function pollLatest(){
   const sourceLatest=liveRows.reduce((a,b)=>Number(a.issue)>Number(b.issue)?a:b);
   const currentLatest=allRows[0];
   const hasNewDraw=!!(currentLatest && Number(sourceLatest.issue)>Number(currentLatest.issue));
+  // 以持久化的已通知期号为准，避免历史查询先刷新内存数据后漏掉开奖弹窗。
+  const shouldNotify=lastNotifiedDrawIssue ? Number(sourceLatest.issue)>Number(lastNotifiedDrawIssue) : false;
   if(currentLatest && Number(sourceLatest.issue)<Number(currentLatest.issue)){
    throw new Error('上游最新期号 '+sourceLatest.issue+' 落后于仪表盘 '+currentLatest.issue+'，已停止显示“同步正常”并继续重试');
   }
@@ -314,6 +330,15 @@ async function pollLatest(){
   allRows=next;
   lastLiveCheck=Date.now();
   if(changed) render(allRows,archiveMeta);
+  if(shouldNotify){
+   showDrawPopup(sourceLatest);
+   lastNotifiedDrawIssue=String(sourceLatest.issue);
+   localStorage.setItem(DRAW_NOTICE_KEY,lastNotifiedDrawIssue);
+  }else if(!lastNotifiedDrawIssue){
+   // 首次使用只建立基准，不把打开网页时已有的最新一期误报成新开奖。
+   lastNotifiedDrawIssue=String(sourceLatest.issue);
+   localStorage.setItem(DRAW_NOTICE_KEY,lastNotifiedDrawIssue);
+  }
   if(hasNewDraw) playDrawSound();
   const newest=allRows[0];
   if(!newest || Number(newest.issue)!==Number(sourceLatest.issue)) throw new Error('源站最新期号 '+sourceLatest.issue+' 与统计页最新期号 '+((newest&&newest.issue)||'无')+' 不一致');
