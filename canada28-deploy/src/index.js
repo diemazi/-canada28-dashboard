@@ -1,4 +1,26 @@
 export default {
+  // Independent background sync: runs on Cloudflare Cron even when no browser is open.
+  async scheduled(controller, env, ctx) {
+    if (!env.DRAW_KV) {
+      console.error("DRAW_KV binding missing; create and bind the KV namespace.");
+      return;
+    }
+    try {
+      const response = await fetch("https://jnd28-kj.net/api/today-history?limit=1000&_cron=" + Date.now(), {
+        headers: { "Accept": "application/json", "Cache-Control": "no-cache", "Pragma": "no-cache" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error("开奖源 HTTP " + response.status);
+      const rows = normalizeRows(await response.json());
+      if (!rows.length) throw new Error("开奖源没有返回可识别的开奖记录");
+      const snapshot = { ok: true, syncedAt: new Date().toISOString(), latestIssue: rows[0].issue, rows: rows.slice(0, 1000) };
+      await env.DRAW_KV.put("latest-snapshot", JSON.stringify(snapshot), { expirationTtl: 259200 });
+      console.log("Canada28 background sync OK:", snapshot.latestIssue, "rows:", rows.length);
+    } catch (error) {
+      console.error("Canada28 background sync failed:", error?.message || error);
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -10,6 +32,12 @@ export default {
       try {
         const today = new Date();
         const isLatest = url.pathname === "/api/latest";
+        if (isLatest && env.DRAW_KV) {
+          const saved = await env.DRAW_KV.get("latest-snapshot", "json");
+          if (saved && Array.isArray(saved.rows) && saved.rows.length) {
+            return json({ ok: true, rows: saved.rows, source: "background-cron", syncedAt: saved.syncedAt, latestIssue: saved.latestIssue });
+          }
+        }
         const from = isLatest
           ? new Date(today.getTime() - 3 * 86400000).toISOString().slice(0, 10)
           : (url.searchParams.get("from") || "2025-01-01");
@@ -231,6 +259,38 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+
+function normalizeRows(value) {
+  function collect(v, depth = 0) {
+    if (depth > 6 || v == null) return [];
+    if (Array.isArray(v)) return v.flatMap(x => collect(x, depth + 1));
+    if (typeof v !== "object") return [];
+    const keys = Object.keys(v);
+    if (keys.some(k => /^(draw_number|drawNumber|drawNbr|issue|period|expect)$/i.test(k)) || keys.some(k => /^canada28_num_?[123]$/i.test(k))) return [v];
+    for (const key of ["data","rows","items","list","records","result","results","latest","last","current"]) {
+      if (v[key] != null) { const found = collect(v[key], depth + 1); if (found.length) return found; }
+    }
+    return [];
+  }
+  const pick = (item, names) => { for (const name of names) if (item[name] !== undefined && item[name] !== null && item[name] !== "") return item[name]; };
+  const map = new Map();
+  for (const item of collect(value)) {
+    const issue = pick(item, ["draw_number","drawNumber","drawNbr","issue","period","expect","draw_no","drawNo","number_id"]);
+    let values = pick(item, ["n","numbers","open_code","openCode","draw_result","code"]);
+    let a = pick(item, ["canada28_num_1","canada28_num1","num_1","number1","n1","first"]);
+    let b = pick(item, ["canada28_num_2","canada28_num2","num_2","number2","n2","second"]);
+    let c = pick(item, ["canada28_num_3","canada28_num3","num_3","number3","n3","third"]);
+    if ((a === undefined || b === undefined || c === undefined) && Array.isArray(values) && values.length >= 3) [a,b,c] = values.slice(0,3);
+    else if ((a === undefined || b === undefined || c === undefined) && values !== undefined) {
+      const parts = String(values).match(/\d+/g);
+      if (parts && parts.length >= 3) [a,b,c] = parts.slice(0,3);
+    }
+    const n = [a,b,c].map(Number);
+    if (issue == null || !n.every(x => Number.isInteger(x) && x >= 0 && x <= 9)) continue;
+    map.set(String(issue), { issue: String(issue), time: String(pick(item, ["draw_date","drawAt","draw_time","drawTime","time","date"]) ?? ""), n, sum: Number(pick(item, ["canada28_result","sum","total","result"]) ?? n.reduce((x,y)=>x+y,0)) });
+  }
+  return [...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+}
 
 function json(value, status = 200) {
   return new Response(JSON.stringify(value), {
