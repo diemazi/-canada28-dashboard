@@ -233,13 +233,13 @@ async function load(){
     let lastError=null;
     for(let attempt=0;attempt<3;attempt++){
      try{
-      const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store',signal:AbortSignal.timeout(45000)});
+      const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store',signal:(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')?AbortSignal.timeout(45000):undefined});
       const data=await res.json();
       if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
       return {m,data};
      }catch(e){lastError=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,800*(attempt+1)));}
     }
-    throw new Error(`获取 ${m.from} 这一个月失败：${lastError?.message||'未知错误'}`);
+    throw new Error(`获取 ${m.from} 这一个月失败：${(lastError&&lastError.message)||'未知错误'}`);
    }));
    for(const {data} of batchResults){
     if((data.rows||[]).length)monthsWithData++;
@@ -291,7 +291,7 @@ async function pollLatest(){
   if(changed) render(allRows,archiveMeta);
   if(hasNewDraw) playDrawSound();
   const newest=allRows[0];
-  if(!newest || Number(newest.issue)!==Number(sourceLatest.issue)) throw new Error('源站最新期号 '+sourceLatest.issue+' 与统计页最新期号 '+(newest?.issue||'无')+' 不一致');
+  if(!newest || Number(newest.issue)!==Number(sourceLatest.issue)) throw new Error('源站最新期号 '+sourceLatest.issue+' 与统计页最新期号 '+((newest&&newest.issue)||'无')+' 不一致');
   $('status').textContent=`自动同步正常 · 源站与统计页均为 ${sourceLatest.issue} · 最近检查 ${new Date(lastLiveCheck).toLocaleTimeString()} · 最近 ${allRows.length.toLocaleString()} 期`;
   $('status').className='status good';
  }catch(e){
