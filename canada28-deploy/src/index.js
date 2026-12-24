@@ -110,23 +110,71 @@ export default {
           }
         }
 
+        // 上游响应可能是数组，也可能包在 data/list/records 等字段中。
+        // 统一展开，避免“上游有数据但解析后为0期”。
+        function collectItems(value, depth = 0) {
+          if (depth > 6 || value == null) return [];
+          if (Array.isArray(value)) {
+            return value.flatMap(item => collectItems(item, depth + 1));
+          }
+          if (typeof value !== "object") return [];
+          const keys = Object.keys(value);
+          const looksLikeRow = keys.some(k =>
+            /^(draw_number|drawNumber|drawNbr|issue|period|expect)$/i.test(k)
+          ) || keys.some(k => /^canada28_num_?[123]$/i.test(k));
+          if (looksLikeRow) return [value];
+          const containers = ["data", "rows", "items", "list", "records", "result", "results"];
+          for (const key of containers) {
+            if (value[key] != null) {
+              const found = collectItems(value[key], depth + 1);
+              if (found.length) return found;
+            }
+          }
+          return [];
+        }
+
+        function pick(item, names) {
+          for (const name of names) {
+            if (item[name] !== undefined && item[name] !== null && item[name] !== "") {
+              return item[name];
+            }
+          }
+          return undefined;
+        }
+
+        const upstreamItems = results.flatMap(x => collectItems(x));
         const map = new Map();
+        let skippedRows = 0;
 
-        for (const item of results.flat()) {
-          const issue = item.draw_number ?? item.drawNbr ?? item.drawNumber;
-          const n1 = Number(item.canada28_num_1 ?? item.n1);
-          const n2 = Number(item.canada28_num_2 ?? item.n2);
-          const n3 = Number(item.canada28_num_3 ?? item.n3);
+        for (const item of upstreamItems) {
+          const issue = pick(item, [
+            "draw_number", "drawNumber", "drawNbr", "issue", "period",
+            "expect", "draw_no", "drawNo", "number_id"
+          ]);
 
-          if (issue == null || ![n1, n2, n3].every(Number.isFinite)) {
+          let values = pick(item, [
+            "numbers", "open_code", "openCode", "draw_result", "code"
+          ]);
+          let n1 = pick(item, ["canada28_num_1", "canada28_num1", "num_1", "number1", "n1", "first"]);
+          let n2 = pick(item, ["canada28_num_2", "canada28_num2", "num_2", "number2", "n2", "second"]);
+          let n3 = pick(item, ["canada28_num_3", "canada28_num3", "num_3", "number3", "n3", "third"]);
+
+          if ((n1 === undefined || n2 === undefined || n3 === undefined) && values !== undefined) {
+            const parts = String(values).match(/\d+/g);
+            if (parts && parts.length >= 3) [n1, n2, n3] = parts.slice(0, 3);
+          }
+
+          const nums = [n1, n2, n3].map(v => Number(v));
+          if (issue == null || !nums.every(v => Number.isInteger(v) && v >= 0 && v <= 9)) {
+            skippedRows++;
             continue;
           }
 
           const row = {
             issue: String(issue),
-            time: String(item.draw_date ?? item.drawAt ?? ""),
-            n: [n1, n2, n3],
-            sum: Number(item.canada28_result ?? item.sum ?? (n1 + n2 + n3))
+            time: String(pick(item, ["draw_date", "drawAt", "draw_time", "drawTime", "time", "date"]) ?? ""),
+            n: nums,
+            sum: Number(pick(item, ["canada28_result", "sum", "total", "result"]) ?? nums.reduce((a, b) => a + b, 0))
           };
 
           map.set(row.issue, row);
@@ -140,7 +188,10 @@ export default {
           ok: true,
           rows,
           scannedMonths: chunks.length,
-          monthsWithData: results.filter(x => x.length > 0).length,
+          monthsWithData: results.filter(x => collectItems(x).length > 0).length,
+          upstreamRows: upstreamItems.length,
+          skippedRows,
+          sampleFields: upstreamItems[0] ? Object.keys(upstreamItems[0]) : [],
           from,
           to
         });
