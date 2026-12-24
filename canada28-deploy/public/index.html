@@ -266,6 +266,9 @@ async function load(){
     if((data.rows||[]).length)monthsWithData++;
     for(const r of data.rows||[])collected.set(String(r.issue),r);
    }
+   // 历史查询期间实时轮询可能已经拿到更新期号；每批完成时把当前内存数据合并回来，
+   // 防止较慢的历史请求用旧快照覆盖刚同步到的最新开奖。
+   for(const r of allRows) if(r && r.issue!=null) collected.set(String(r.issue),r);
    completed+=batch.length;
    allRows=[...collected.values()].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,MAX_RECORDS);
    archiveMeta={scannedMonths:completed,monthsWithData};
@@ -273,7 +276,9 @@ async function load(){
    if(allRows.length)render(allRows,archiveMeta);
   }
   if(!allRows.length)throw new Error('接口请求成功，但所选日期范围内没有可用开奖记录。');
-  $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · 已扫描 ${months.length} 个月 · 实时监控每10秒检查`;$('status').className='status good';
+  $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · 已扫描 ${months.length} 个月 · 正在立即核对开奖源最新期号…`;$('status').className='status muted';
+  // 不等待下一轮10秒定时器；历史数据载入后立即核对实时源，并让实时检查结果决定状态颜色。
+  await pollLatest();
  }catch(e){$('status').textContent=e.message;$('status').className='status error';$('coverage').textContent=`已获取 ${allRows.length.toLocaleString()} 期（未完成）`;}
 }
 async function pollLatest(){
