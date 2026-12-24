@@ -150,10 +150,10 @@ function playDrawSound(force=false){
   bell.type='sine';bell.frequency.setValueAtTime(1046.5,start+offset);
   overtone.type='sine';overtone.frequency.setValueAtTime(2093,start+offset);
   volume.gain.setValueAtTime(0.0001,start+offset);
-  volume.gain.exponentialRampToValueAtTime(0.22,start+offset+0.018);
+  volume.gain.exponentialRampToValueAtTime(0.38,start+offset+0.018);
   volume.gain.exponentialRampToValueAtTime(0.0001,start+offset+0.30);
   overtoneVolume.gain.setValueAtTime(0.0001,start+offset);
-  overtoneVolume.gain.exponentialRampToValueAtTime(0.045,start+offset+0.012);
+  overtoneVolume.gain.exponentialRampToValueAtTime(0.10,start+offset+0.012);
   overtoneVolume.gain.exponentialRampToValueAtTime(0.0001,start+offset+0.20);
   bell.connect(volume);volume.connect(ctx.destination);
   overtone.connect(overtoneVolume);overtoneVolume.connect(ctx.destination);
