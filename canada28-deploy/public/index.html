@@ -82,7 +82,7 @@ async function load(){
  allRows=[];archiveMeta={scannedMonths:months.length,monthsWithData:0};
  try{
   let completed=0;
-  const concurrency=4;
+  const concurrency=2;
   for(let base=0;base<months.length;base+=concurrency){
    const batch=months.slice(base,base+concurrency);
    $('status').textContent=`正在并行获取历史数据：${Math.min(base+1,months.length)}-${Math.min(base+batch.length,months.length)}/${months.length} 个月`;
@@ -90,7 +90,7 @@ async function load(){
     let lastError=null;
     for(let attempt=0;attempt<3;attempt++){
      try{
-      const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store'});
+      const res=await fetch(`/api/archive?from=${encodeURIComponent(m.from)}&to=${encodeURIComponent(m.to)}`,{cache:'no-store',signal:AbortSignal.timeout(45000)});
       const data=await res.json();
       if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
       return {m,data};
