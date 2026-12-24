@@ -3,55 +3,115 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, configured: Boolean(env.CANADA28_API_BASE && env.CANADA28_API_KEY) });
+      return json({ ok: true, source: "jnd28-kj.net" });
     }
 
-    if (url.pathname === "/api/latest" || url.pathname === "/api/history") {
+    if (url.pathname === "/api/archive" || url.pathname === "/api/latest") {
       try {
-        if (!env.CANADA28_API_BASE || !env.CANADA28_API_KEY) {
-          return json({ ok: false, error: "服务端尚未配置开奖 API，请在 Cloudflare Worker 的 Settings > Variables and Secrets 中添加密钥。" }, 503);
+        const today = new Date();
+        const isLatest = url.pathname === "/api/latest";
+        const from = isLatest
+          ? new Date(today.getTime() - 3 * 86400000).toISOString().slice(0, 10)
+          : (url.searchParams.get("from") || "2025-01-01");
+        const to = isLatest
+          ? today.toISOString().slice(0, 10)
+          : (url.searchParams.get("to") || today.toISOString().slice(0, 10));
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) {
+          return json({ ok: false, error: "日期格式错误" }, 400);
         }
 
-        const isHistory = url.pathname === "/api/history";
-        const configuredPath = isHistory
-          ? (env.CANADA28_HISTORY_PATH || "/api/kj?format=json&nbr=100")
-          : (env.CANADA28_DATA_PATH || "/api/kj?format=json&nbr=1");
-
-        const upstreamUrl = new URL(configuredPath, env.CANADA28_API_BASE.endsWith("/")
-          ? env.CANADA28_API_BASE
-          : env.CANADA28_API_BASE + "/");
-
-        if (isHistory) {
-          const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
-          upstreamUrl.searchParams.set("nbr", String(limit));
+        const start = new Date(from + "T00:00:00Z");
+        const end = new Date(to + "T00:00:00Z");
+        const days = Math.floor((end - start) / 86400000);
+        if (days > 1100) {
+          return json({ ok: false, error: "单次最多查询约三年历史" }, 400);
         }
 
-        const headers = { "Accept": "application/json" };
-        headers[env.CANADA28_KEY_HEADER || "X-Api-Key"] =
-          (env.CANADA28_KEY_PREFIX || "") + env.CANADA28_API_KEY;
+        const chunks = [];
+        let cursor = new Date(start);
 
-        const upstream = await fetch(upstreamUrl.toString(), {
-          method: "GET",
-          headers,
-          cf: { cacheTtl: 0, cacheEverything: false }
+        while (cursor <= end) {
+          const monthEnd = new Date(Date.UTC(
+            cursor.getUTCFullYear(),
+            cursor.getUTCMonth() + 1,
+            0
+          ));
+          const chunkEnd = monthEnd < end ? monthEnd : end;
+
+          chunks.push({
+            start: cursor.toISOString().slice(0, 10) + " 00:00:00",
+            end: chunkEnd.toISOString().slice(0, 10) + " 23:59:59"
+          });
+
+          cursor = new Date(chunkEnd.getTime() + 86400000);
+        }
+
+        const results = await Promise.all(chunks.map(async chunk => {
+          const api = new URL("https://jnd28-kj.net/api/search");
+          api.searchParams.set("start_date", chunk.start);
+          api.searchParams.set("end_date", chunk.end);
+
+          const response = await fetch(api.toString(), {
+            headers: { "Accept": "application/json" },
+            cf: { cacheTtl: 0, cacheEverything: false }
+          });
+
+          if (!response.ok) {
+            throw new Error("开奖接口返回 HTTP " + response.status);
+          }
+
+          const data = await response.json();
+          if (!Array.isArray(data)) {
+            throw new Error("开奖接口返回格式不是数组");
+          }
+          return data;
+        }));
+
+        const map = new Map();
+
+        for (const item of results.flat()) {
+          const issue = item.draw_number ?? item.drawNbr ?? item.drawNumber;
+          const n1 = Number(item.canada28_num_1 ?? item.n1);
+          const n2 = Number(item.canada28_num_2 ?? item.n2);
+          const n3 = Number(item.canada28_num_3 ?? item.n3);
+
+          if (issue == null || ![n1, n2, n3].every(Number.isFinite)) {
+            continue;
+          }
+
+          const row = {
+            issue: String(issue),
+            time: String(item.draw_date ?? item.drawAt ?? ""),
+            n: [n1, n2, n3],
+            sum: Number(item.canada28_result ?? item.sum ?? (n1 + n2 + n3))
+          };
+
+          map.set(row.issue, row);
+        }
+
+        const rows = [...map.values()].sort(
+          (a, b) => Number(b.issue) - Number(a.issue)
+        );
+
+        return json({
+          ok: true,
+          rows,
+          scannedMonths: chunks.length,
+          monthsWithData: results.filter(x => x.length > 0).length,
+          from,
+          to
         });
 
-        const body = await upstream.text();
-        if (!upstream.ok) {
-          return json({ ok: false, error: `上游开奖服务返回 HTTP ${upstream.status}` }, 502);
-        }
-
-        let data;
-        try { data = JSON.parse(body); }
-        catch { return json({ ok: false, error: "上游返回的不是 JSON，请核对 API 地址、路径或权限。" }, 502); }
-
-        return json({ ok: true, data });
       } catch (err) {
-        return json({ ok: false, error: err?.message || "请求上游开奖服务失败" }, 502);
+        return json({
+          ok: false,
+          error: err?.message || "获取开奖数据失败"
+        }, 502);
       }
     }
 
-    // Static frontend assets
     return env.ASSETS.fetch(request);
   }
 };
@@ -61,7 +121,8 @@ function json(value, status = 200) {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store"
+      "cache-control": "no-store",
+      "access-control-allow-origin": "*"
     }
   });
 }
