@@ -1,65 +1,77 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>加拿大28 · 龙虎统计</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加拿大28 · 全历史龙虎单跳统计</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151f34;--line:#2a3a58;--muted:#9aabc8;--txt:#f2f5ff;--red:#ff647c;--blue:#72a7ff;--gold:#f4c66a;--green:#25c58a}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1050px;margin:auto;padding:25px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:28px}.muted{color:var(--muted);font-size:13px}.status{margin-top:7px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:7px}button,select{background:#253653;color:white;border:1px solid #40577c;padding:10px 14px;border-radius:9px;font:inherit}button{cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.balls{display:flex;gap:10px}.ball{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:22px;font-weight:800}.result{font-size:27px;font-weight:800;margin-top:12px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#1c2a43;padding:12px;border-radius:10px}.miss-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.miss-card{background:#1c2a43;padding:13px;border-radius:10px}.miss-card h3{margin:0 0 10px;font-size:14px;color:var(--muted)}.miss-line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.miss-line:last-of-type{border-bottom:0}.miss-num{font-weight:800;font-size:18px}.miss-note{font-size:12px;color:var(--muted);margin-top:8px}.stat b{display:block;font-size:19px}.wide{grid-column:span 3}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{padding:10px;text-align:center;border-bottom:1px solid var(--line)}th{color:var(--muted)}.error{color:#ff9cab}.foot{margin-top:12px;color:var(--muted);font-size:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.miss-grid{grid-template-columns:1fr}}
-</style></head><body><main class="wrap">
-<header><div><h1>加拿大28 · 三组龙虎</h1><div class="muted">实时开奖 · 历史记录 · 自动统计</div><div class="status muted"><i class="dot" id="dot"></i><span id="status">正在检查服务配置…</span></div></div><button id="refresh">立即刷新</button></header>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1150px;margin:auto;padding:24px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:27px}.muted{color:var(--muted);font-size:13px}.status{margin-top:8px}button,input{background:#253653;color:white;border:1px solid #40577c;padding:10px 13px;border-radius:9px;font:inherit}button{cursor:pointer}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}.toolbar input{width:145px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.wide{grid-column:span 3}.balls{display:flex;gap:9px}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:21px;font-weight:800}.result{font-size:25px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:20px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:14px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{padding:9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:12px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动分月获取 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取全部历史</button></header>
+<div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date" value="2024-01-01"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
 <div class="card"><h2>最新开奖号码</h2><div class="balls" id="balls">等待数据…</div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
-<div class="card"><h2>第一位 vs 第二位</h2><div class="balls" id="b12"></div><div class="result" id="r12">--</div></div>
-<div class="card"><h2>第一位 vs 第三位</h2><div class="balls" id="b13"></div><div class="result" id="r13">--</div></div>
-<div class="card"><h2>第二位 vs 第三位</h2><div class="balls" id="b23"></div><div class="result" id="r23">--</div></div>
-<div class="card wide"><h2>历史统计（已获取数据）</h2><div class="stats" id="stats">等待数据…</div></div>
-<div class="card wide"><h2>单跳八期未爆统计</h2><p class="muted">按最近8期开奖逐组统计：显示龙/虎各自连续多少期未出现，以及近8期出现次数。</p><div class="miss-grid" id="missStats"><div class="muted">等待数据…</div></div></div><div class="card wide"><h2>最近开奖记录</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
-</section><p class="foot">接口密钥仅保存在服务器环境变量中，不会发送到浏览器。龙虎仅为两号码大小比较：左侧较大为龙，较小为虎，相同为和；不构成预测或投注建议。</p>
+<div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
+<div class="card"><h2>数据来源</h2><div class="result" style="font-size:18px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
+<div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
+<div class="card wide"><h2>单跳八次爆点统计</h2><p class="muted">龙→虎或虎→龙算一次单跳；连续相同会中断并重新计数；“和”显示在记录中，但完全跳过、不增加次数、不打断交替。</p><div class="jump-grid" id="jumpStats">等待数据…</div></div>
+<div class="card wide"><h2>历史爆点明细</h2><div class="muted" style="margin-bottom:8px">每次连续交替达到8次均记录。爆点后延续跳数统计到出现相同龙虎而中断；仍未中断的显示“进行中”。</div><div class="event-list tablewrap"><table><thead><tr><th>龙虎组别</th><th>爆点期号</th><th>爆点时间</th><th>爆点后延续跳数</th><th>中断期号</th><th>状态</th></tr></thead><tbody id="events"><tr><td colspan="6">等待数据…</td></tr></tbody></table></div></div>
+<div class="card wide"><h2>全部历史开奖记录（统计使用全部数据，表格按最新100期展示）</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>开奖时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
+</section><p class="foot">说明：数据按期号去重并从旧到新计算。历史爆点统计覆盖所选日期范围内接口实际返回的全部有效记录；表格为避免浏览器卡顿只显示最新100期，但不影响统计。单跳只描述历史结果，不代表下一期概率或投注建议。</p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const pairs=[[0,1,'第一位 vs 第二位','12'],[0,2,'第一位 vs 第三位','13'],[1,2,'第二位 vs 第三位','23']];
 const compare=(a,b)=>a>b?'龙':a<b?'虎':'和';
-const klass=x=>x==='龙'?'dragon':x==='虎'?'tiger':'tie';
-function extractRows(payload){
- let candidates=[payload?.items,payload?.data?.items,payload,payload?.data,payload?.data?.list,payload?.data?.records,payload?.list,payload?.records,payload?.result?.list];
- let arr=candidates.find(Array.isArray); if(!arr&&payload?.data&&typeof payload.data==='object')arr=[payload.data];
- return (arr||[]).map(x=>{
-  const raw=x.drawNumber??x.number??x.numbers??x.openCode??x.open_code??x.code??[x.n1,x.n2,x.n3].filter(v=>v!==undefined).join('+');
-  const m=String(raw??'').match(/(\d+)\s*[+,]\s*(\d+)\s*[+,]\s*(\d+)/);
-  if(!m)return null;const n=m.slice(1).map(Number);if(n.some(v=>v<0||v>9))return null;
-  return {issue:x.drawNbr??x.issue??x.nbr??x.period??x.expect??x.drawNo??'--',time:x.drawAt??x.time??x.drawTime??x.date??'--',n,sum:x.sum??x.num??x.total??n.reduce((a,b)=>a+b,0)};
- }).filter(Boolean);
+const klass=v=>v==='龙'?'dragon':v==='虎'?'tiger':'tie';
+let allRows=[];
+function computeJump(rows,i,j){
+ const chronological=[...rows].sort((a,b)=>Number(a.issue)-Number(b.issue));
+ let prev=null, jumps=0, active=null, events=[];
+ for(const r of chronological){
+  const v=compare(r.n[i],r.n[j]);
+  if(v==='和') continue;
+  if(prev===null){prev=v;continue;}
+  if(v!==prev){
+   jumps++; prev=v;
+   if(jumps===8 && !active){active={issue:r.issue,time:r.time,post:0,breakIssue:null};events.push(active);}
+   else if(active){active.post++;}
+  }else{
+   if(active){active.breakIssue=r.issue;active.closed=true;active=null;}
+   jumps=0;prev=v;
+  }
+ }
+ return {events,active,jumps,prev};
 }
-function render(rows){
- const a=rows[0];if(!a)throw Error('API 返回成功，但未识别到三位开奖号码。请核对供应商字段格式。');
- $('balls').innerHTML=a.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
- $('issue').textContent='期号：'+a.issue;$('time').textContent='开奖时间：'+a.time;
- const pairs=[[0,1,'12'],[0,2,'13'],[1,2,'23']];
- pairs.forEach(([i,j,k])=>{const v=compare(a.n[i],a.n[j]);$('b'+k).innerHTML=`<div class="ball">${a.n[i]}</div><div class="ball">${a.n[j]}</div>`;$('r'+k).innerHTML=`<span class="${klass(v)}">${v==='和'?'和局':v}</span>`});
- $('stats').innerHTML=pairs.map(([i,j],idx)=>{const c={龙:0,虎:0,和:0};rows.forEach(r=>c[compare(r.n[i],r.n[j])]++);return `<div class="stat"><span class="muted">${['第一位 vs 第二位','第一位 vs 第三位','第二位 vs 第三位'][idx]}</span><b><span class="dragon">龙 ${c.龙}</span> · <span class="tiger">虎 ${c.虎}</span></b><span class="muted">和 ${c.和} / ${rows.length} 期</span></div>`}).join('');
- const pairNames=['第一位 vs 第二位','第一位 vs 第三位','第二位 vs 第三位'];
- $('missStats').innerHTML=pairs.map(([i,j],idx)=>{
-  const recent=rows.slice(0,8);
-  const outcomes=recent.map(r=>compare(r.n[i],r.n[j]));
-  const dragonCount=outcomes.filter(v=>v==='龙').length;
-  const tigerCount=outcomes.filter(v=>v==='虎').length;
-  const dragonMiss=outcomes.indexOf('龙')===-1?recent.length:outcomes.indexOf('龙');
-  const tigerMiss=outcomes.indexOf('虎')===-1?recent.length:outcomes.indexOf('虎');
-  const missLabel=n=>n>=8?'8期内未开':`连续 ${n} 期未开`;
-  return `<div class="miss-card"><h3>${pairNames[idx]}</h3><div class="miss-line"><span class="dragon">龙</span><span class="miss-num dragon">${missLabel(dragonMiss)}</span></div><div class="miss-line"><span class="tiger">虎</span><span class="miss-num tiger">${missLabel(tigerMiss)}</span></div><div class="miss-note">近${recent.length}期：龙 ${dragonCount} 次 · 虎 ${tigerCount} 次 · 和 ${outcomes.filter(v=>v==='和').length} 次</div></div>`;
- }).join('');
+function render(rows,meta){
+ if(!rows.length) throw new Error('接口返回成功，但所选日期范围没有可用开奖记录。请扩大日期范围。');
+ const newest=rows[0];
+ $('balls').innerHTML=newest.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
+ $('issue').textContent='期号：'+newest.issue;$('time').textContent='开奖时间：'+newest.time;
+ $('total').textContent=rows.length.toLocaleString()+' 期';
+ $('rangeText').textContent=`最早期号 ${rows[rows.length-1].issue} · 最新期号 ${rows[0].issue}`;
+ $('sourceState').textContent=`扫描 ${meta.scannedMonths} 个月，其中 ${meta.monthsWithData} 个月有数据`;
+ $('coverage').textContent=`已获取 ${rows.length.toLocaleString()} 期`;
+ $('basicStats').innerHTML=pairs.map(([i,j,name])=>{let c={龙:0,虎:0,和:0};rows.forEach(r=>c[compare(r.n[i],r.n[j])]++);return `<div class="stat"><span class="muted">${name}</span><b><span class="dragon">龙 ${c.龙.toLocaleString()}</span> · <span class="tiger">虎 ${c.虎.toLocaleString()}</span></b><span class="muted">和 ${c.和.toLocaleString()}（显示但不参与单跳）</span></div>`}).join('');
+ const results=pairs.map(([i,j,name])=>({name,...computeJump(rows,i,j)}));
+ $('jumpStats').innerHTML=results.map(x=>{const count=x.events.length;const active=x.active;return `<div class="jump-card"><h3>${x.name}</h3><div class="line"><span>历史爆点次数</span><b class="num">${count}</b></div><div class="line"><span>当前连续单跳</span><b class="num">${x.jumps} / 8</b></div><div class="line"><span>距离下次爆点</span><b class="num">${Math.max(0,8-x.jumps)} 次</b></div><div class="line"><span>当前爆点状态</span><b class="num ${active?'good':''}">${active?`已爆 · 后续 ${active.post} 跳`:'未处于爆点延续'}</b></div></div>`}).join('');
+ const eventRows=results.flatMap(x=>x.events.map(e=>({name:x.name,...e}))).sort((a,b)=>Number(b.issue)-Number(a.issue));
+ $('events').innerHTML=eventRows.length?eventRows.map(e=>`<tr><td>${e.name}</td><td>${e.issue}</td><td>${e.time}</td><td>${e.post}</td><td>${e.breakIssue||'—'}</td><td class="${e.closed?'muted':'good'}">${e.closed?'已中断':'进行中'}</td></tr>`).join(''):'<tr><td colspan="6">所选历史范围内没有达到8次单跳的爆点</td></tr>';
  $('history').innerHTML=rows.slice(0,100).map(r=>`<tr><td>${r.issue}</td><td>${r.time}</td>${r.n.map(v=>`<td>${v}</td>`).join('')}<td>${r.sum}</td>${pairs.map(([i,j])=>`<td class="${klass(compare(r.n[i],r.n[j]))}">${compare(r.n[i],r.n[j])}</td>`).join('')}</tr>`).join('');
 }
-async function refresh(){
- $('status').textContent='正在从服务器获取数据…';$('dot').style.background='var(--gold)';
+async function load(){
+ $('status').textContent='正在按月份获取历史开奖，请稍候…';$('status').className='status muted';$('coverage').textContent='正在扫描…';
+ const from=$('fromDate').value;const to=$('toDate').value||new Date().toISOString().slice(0,10);$('toDate').value=to;
  try{
-  const [health,latest,history]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/latest',{cache:'no-store'}).then(r=>r.json()),fetch('/api/history?limit=100',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]);
-  if(!health.configured)throw Error('网站尚未配置 API Key 和接口地址。请在部署平台设置环境变量。');
-  if(!latest.ok)throw Error(latest.error||'最新开奖接口失败');
-  const h=history?.ok?extractRows(history.data):[];
-  const l=extractRows(latest.data);
-  const map=new Map();[...l,...h].forEach(r=>map.set(String(r.issue),r));
-  const rows=[...map.values()].sort((a,b)=>String(b.issue).localeCompare(String(a.issue),'en',{numeric:true}));
-  render(rows);$('status').textContent='数据源连接正常 · '+new Date().toLocaleTimeString();$('dot').style.background='var(--green)';
- }catch(e){$('status').textContent=e.message;$('status').className='error';$('dot').style.background='var(--red)';}
+  const res=await fetch(`/api/archive?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,{cache:'no-store'});
+  const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
+  const map=new Map();for(const r of data.rows||[])map.set(String(r.issue),r);
+  allRows=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+  render(allRows,data);
+  $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · ${new Date().toLocaleTimeString()}`;$('status').className='status good';
+ }catch(e){$('status').textContent=e.message;$('status').className='status error';$('coverage').textContent='获取失败';}
 }
-$('refresh').onclick=refresh;refresh();setInterval(refresh,30000);
+$('refresh').onclick=load;$('load').onclick=load;$('toDate').value=new Date().toISOString().slice(0,10);load();
 </script></body></html>
