@@ -5,14 +5,28 @@
 <title>加拿大28 · 全历史龙虎单跳统计</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151f34;--line:#2a3a58;--muted:#9aabc8;--txt:#f2f5ff;--red:#ff647c;--blue:#72a7ff;--gold:#f4c66a;--green:#25c58a}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1150px;margin:auto;padding:24px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:27px}.muted{color:var(--muted);font-size:13px}.status{margin-top:8px}button,input{background:#253653;color:white;border:1px solid #40577c;padding:10px 13px;border-radius:9px;font:inherit}button{cursor:pointer}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}.toolbar input{width:145px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.wide{grid-column:span 3}.balls{display:flex;gap:9px}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:21px;font-weight:800}.result{font-size:25px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:20px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:14px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{padding:9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:12px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1150px;margin:auto;padding:24px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:27px}.muted{color:var(--muted);font-size:13px}.status{margin-top:8px}button,input{background:#253653;color:white;border:1px solid #40577c;padding:10px 13px;border-radius:9px;font:inherit}button{cursor:pointer}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}.toolbar input{width:145px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.wide{grid-column:span 3}.balls{display:flex;gap:9px}
+.mode-control{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--muted);font-size:12px}
+.mode-control input{accent-color:#e7b84d;width:17px;height:17px;padding:0}
+.scratch-panel{display:none;margin-top:14px}
+.scratch-panel.active{display:block}
+.scratch-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.scratch-item{display:flex;flex-direction:column;align-items:center;gap:7px}
+.scratch-wrap{position:relative;width:88px;height:88px;border-radius:50%;overflow:hidden;box-shadow:0 5px 14px #0005;background:linear-gradient(145deg,#fff,#d7dce4 38%,#8e9aaa 52%,#f7f8fa 68%,#aeb8c7)}
+.scratch-value{position:absolute;inset:0;display:grid;place-items:center;color:#b51f32;font-size:34px;font-weight:900;background:#fff}
+.scratch-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.scratch-caption{font-size:12px;color:var(--muted)}
+.scratch-actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.scratch-actions button{padding:7px 12px;font-size:13px}
+.scratch-sum{font-size:22px;font-weight:900;color:var(--red);margin-left:4px}
+.scratch-hint{font-size:12px;color:var(--muted)}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:21px;font-weight:800}.result{font-size:25px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:20px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:14px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{padding:9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:12px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="wrap">
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
-<div class="card"><h2>最新开奖号码</h2><div class="balls" id="balls">等待数据…</div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
+<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="balls" id="balls">等待数据…</div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><button id="revealAll" type="button">全部刮开</button><span class="scratch-hint">用鼠标或手指刮开三个圆片</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
 <div class="card"><h2>数据来源</h2><div class="result" style="font-size:18px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
@@ -51,9 +65,66 @@ function computeJump(rows,i,j){
  const periodsSinceLastEvent=lastEventIndex>=0?chronological.length-lastEventIndex-1:null;
  return {events,active,jumps,prev,lastEvent,periodsSinceLastEvent};
 }
+let scratchIssue='';
+let scratchRevealed=[false,false,false];
+function drawScratchCard(canvas,index){
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const w=canvas.width=176,h=canvas.height=176;
+ const grad=ctx.createLinearGradient(0,0,w,h);
+ grad.addColorStop(0,'#f9fbff');grad.addColorStop(.28,'#aeb8c6');grad.addColorStop(.5,'#eef1f5');grad.addColorStop(.72,'#8e9aaa');grad.addColorStop(1,'#f8fafc');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#4d5664';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('刮',w/2,h/2);
+ ctx.globalAlpha=.22;ctx.strokeStyle='#fff';ctx.lineWidth=3;
+ for(let y=10;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y-28);ctx.stroke();}
+ ctx.globalAlpha=1;
+ let drawing=false,last=null;
+ const scratch=e=>{
+  const rect=canvas.getBoundingClientRect(),scaleX=w/rect.width,scaleY=h/rect.height;
+  const p={x:(e.clientX-rect.left)*scaleX,y:(e.clientY-rect.top)*scaleY};
+  if(!drawing){drawing=true;last=p;return;}
+  ctx.globalCompositeOperation='destination-out';ctx.lineWidth=30;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;
+ };
+ canvas.addEventListener('pointerdown',e=>{if(scratchRevealed[index])return;canvas.setPointerCapture(e.pointerId);drawing=true;last=null;scratch(e);});
+ canvas.addEventListener('pointermove',e=>{if(drawing&&!scratchRevealed[index])scratch(e);});
+ const stop=()=>{
+  if(!drawing)return;drawing=false;last=null;
+  try{const pixels=ctx.getImageData(0,0,w,h).data;let clear=0;for(let k=3;k<pixels.length;k+=4)if(pixels[k]<80)clear++;if(clear/(w*h)>.38)revealScratch(index);}catch(_){}
+ };
+ canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+}
+function revealScratch(index){
+ if(scratchRevealed[index])return;
+ scratchRevealed[index]=true;
+ const canvas=document.querySelector('[data-scratch="'+index+'"]');
+ if(canvas){const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);canvas.style.pointerEvents='none';}
+ updateScratchSum();
+}
+function updateScratchSum(){
+ const all=scratchRevealed.every(Boolean);
+ const sum=all&&allRows[0]?allRows[0].n.reduce((a,b)=>a+Number(b),0):null;
+ $('scratchSum').textContent=all?'和值：'+sum:'';
+}
+function renderScratch(row,forceReset=false){
+ if(!row||!Array.isArray(row.n))return;
+ if(forceReset||scratchIssue!==String(row.issue)){
+  scratchIssue=String(row.issue);scratchRevealed=[false,false,false];
+  $('scratchRow').innerHTML=row.n.map((v,i)=>'<div class="scratch-item"><div class="scratch-wrap"><div class="scratch-value">'+Number(v)+'</div><canvas class="scratch-canvas" data-scratch="'+i+'" aria-label="刮开第'+(i+1)+'位"></canvas></div><span class="scratch-caption">第'+(i+1)+'位</span></div>').join('');
+  $('scratchRow').querySelectorAll('canvas').forEach((canvas,i)=>drawScratchCard(canvas,i));
+  $('scratchSum').textContent='';
+ }
+}
+function setScratchMode(enabled){
+ $('balls').style.display=enabled?'none':'flex';
+ $('scratchPanel').classList.toggle('active',enabled);
+ if(enabled&&allRows.length)renderScratch(allRows[0],true);
+}
+$('scratchMode').addEventListener('change',e=>setScratchMode(e.target.checked));
+$('revealAll').addEventListener('click',()=>{[0,1,2].forEach(revealScratch);});
 function render(rows,meta){
  if(!rows.length) throw new Error('接口返回成功，但所选日期范围没有可用开奖记录。请扩大日期范围。');
  const newest=rows[0];
+ renderScratch(newest);
  $('balls').innerHTML=newest.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
  $('issue').textContent='期号：'+newest.issue;$('time').textContent='开奖时间：'+newest.time;
  $('total').textContent=rows.length.toLocaleString()+' 期';
