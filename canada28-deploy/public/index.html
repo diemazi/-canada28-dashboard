@@ -39,7 +39,8 @@
 </main>
 <script>
 const $=id=>document.getElementById(id);
-function localDateValue(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;}
+function beijingDateValue(date=new Date()){const d=new Date(date.getTime()+8*60*60*1000);const y=d.getUTCFullYear(),m=String(d.getUTCMonth()+1).padStart(2,'0'),day=String(d.getUTCDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+function beijingDateOffset(days){const parts=beijingDateValue().split('-').map(Number);const d=new Date(Date.UTC(parts[0],parts[1]-1,parts[2]+days));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;}
 const pairs=[[0,1,'第一位 vs 第二位','12'],[0,2,'第一位 vs 第三位','13'],[1,2,'第二位 vs 第三位','23']];
 const compare=(a,b)=>a>b?'龙':a<b?'虎':'和';
 const klass=v=>v==='龙'?'dragon':v==='虎'?'tiger':'tie';
@@ -254,7 +255,7 @@ function render(rows,meta){
 }
 async function load(){
  $('status').textContent='正在准备按月获取历史开奖…';$('status').className='status muted';$('coverage').textContent='正在扫描…';
- const from=$('fromDate').value;const to=$('toDate').value||localDateValue(new Date());$('toDate').value=to;
+ const from=$('fromDate').value;const to=$('toDate').value||beijingDateValue(new Date());$('toDate').value=to;
  if(!from||from>to){$('status').textContent='开始日期不能晚于结束日期';$('status').className='status error';return;}
  activeDateRange={from,to};
  const start=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');
@@ -357,7 +358,7 @@ async function pollLatest(){
   $('status').className='status error';
  }
 }
-$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setDate(start.getDate()-10);$('fromDate').value=localDateValue(start);$('toDate').value=localDateValue(now);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setDate(twoMonthsAgo.getDate()-10);$('fromDate').value=localDateValue(twoMonthsAgo);$('toDate').value=today.toISOString().slice(0,10);
+$('refresh').onclick=()=>{$('fromDate').value=beijingDateOffset(-10);$('toDate').value=beijingDateValue();load();};$('load').onclick=load;$('fromDate').value=beijingDateOffset(-10);$('toDate').value=beijingDateValue();
 try { const saved=JSON.parse(localStorage.getItem('canada28-dashboard-snapshot')||'null');
  if(saved && Array.isArray(saved.rows) && saved.rows.length) {
   allRows=saved.rows.filter(r=>r && r.issue!=null && Array.isArray(r.n) && r.n.length===3).slice(0,MAX_RECORDS);
