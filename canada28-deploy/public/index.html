@@ -27,6 +27,8 @@ const pairs=[[0,1,'第一位 vs 第二位','12'],[0,2,'第一位 vs 第三位','
 const compare=(a,b)=>a>b?'龙':a<b?'虎':'和';
 const klass=v=>v==='龙'?'dragon':v==='虎'?'tiger':'tie';
 let allRows=[];
+let archiveMeta={scannedMonths:0,monthsWithData:0};
+let lastLiveCheck=0;
 function computeJump(rows,i,j){
  const chronological=[...rows].sort((a,b)=>Number(a.issue)-Number(b.issue));
  let prev=null, jumps=0, active=null, events=[];
@@ -69,9 +71,35 @@ async function load(){
   const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||`接口错误 ${res.status}`);
   const map=new Map();for(const r of data.rows||[])map.set(String(r.issue),r);
   allRows=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+  archiveMeta=data;
   render(allRows,data);
-  $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · ${new Date().toLocaleTimeString()}`;$('status').className='status good';
+  $('status').textContent=`历史数据获取成功 · ${allRows.length.toLocaleString()} 期 · 实时监控每10秒检查`;$('status').className='status good';
  }catch(e){$('status').textContent=e.message;$('status').className='status error';$('coverage').textContent='获取失败';}
 }
-$('refresh').onclick=load;$('load').onclick=load;$('toDate').value=new Date().toISOString().slice(0,10);load();
+async function pollLatest(){
+ if(!allRows.length) return;
+ try{
+  const res=await fetch('/api/latest?_='+Date.now(),{cache:'no-store'});
+  const data=await res.json();
+  if(!res.ok||!data.ok) throw new Error(data.error||'实时接口暂时不可用');
+  const from=$('fromDate').value;
+  const to=$('toDate').value||new Date().toISOString().slice(0,10);
+  const map=new Map(allRows.map(r=>[String(r.issue),r]));
+  for(const r of data.rows||[]){
+   const day=String(r.time||'').slice(0,10);
+   if((!day||(day>=from&&day<=to)) && r.issue!=null) map.set(String(r.issue),r);
+  }
+  const next=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
+  const changed=next.length!==allRows.length || (next[0]&&allRows[0]&&String(next[0].issue)!==String(allRows[0].issue));
+  allRows=next;
+  lastLiveCheck=Date.now();
+  if(changed) render(allRows,archiveMeta);
+  $('status').textContent=`实时监控正常 · 最近检查 ${new Date(lastLiveCheck).toLocaleTimeString()} · 共 ${allRows.length.toLocaleString()} 期`;
+  $('status').className='status good';
+ }catch(e){
+  $('status').textContent='实时检查暂时失败：'+e.message+'；系统会继续重试';
+  $('status').className='status error';
+ }
+}
+$('refresh').onclick=load;$('load').onclick=load;$('toDate').value=new Date().toISOString().slice(0,10);load();setInterval(pollLatest,10000);
 </script></body></html>
