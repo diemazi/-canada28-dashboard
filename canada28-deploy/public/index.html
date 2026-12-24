@@ -160,7 +160,8 @@ $('soundTest').addEventListener('click',async()=>{
  if(!drawSoundContext)drawSoundContext=new AudioCtx();await drawSoundContext.resume();playDrawSound(true);
  }catch(e){alert('测试声音播放失败，请检查浏览器声音设置。');}
 });
-\nlet nextDrawAt=0;
+
+let nextDrawAt=0;
 function setNextDrawTime(drawTime){
  const parsed=Date.parse(String(drawTime).replace(' ','T'));
  nextDrawAt=Number.isFinite(parsed)?parsed+210000:0;
