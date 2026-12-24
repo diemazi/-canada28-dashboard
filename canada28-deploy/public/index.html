@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>加拿大28 · 龙虎统计</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151f34;--line:#2a3a58;--muted:#9aabc8;--txt:#f2f5ff;--red:#ff647c;--blue:#72a7ff;--gold:#f4c66a;--green:#25c58a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1050px;margin:auto;padding:25px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:28px}.muted{color:var(--muted);font-size:13px}.status{margin-top:7px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:7px}button,select{background:#253653;color:white;border:1px solid #40577c;padding:10px 14px;border-radius:9px;font:inherit}button{cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.balls{display:flex;gap:10px}.ball{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:22px;font-weight:800}.result{font-size:27px;font-weight:800;margin-top:12px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#1c2a43;padding:12px;border-radius:10px}.stat b{display:block;font-size:19px}.wide{grid-column:span 3}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{padding:10px;text-align:center;border-bottom:1px solid var(--line)}th{color:var(--muted)}.error{color:#ff9cab}.foot{margin-top:12px;color:var(--muted);font-size:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats{grid-template-columns:1fr}}
+</style></head><body><main class="wrap">
+<header><div><h1>加拿大28 · 三组龙虎</h1><div class="muted">实时开奖 · 历史记录 · 自动统计</div><div class="status muted"><i class="dot" id="dot"></i><span id="status">正在检查服务配置…</span></div></div><button id="refresh">立即刷新</button></header>
+<section class="grid">
+<div class="card"><h2>最新开奖号码</h2><div class="balls" id="balls">等待数据…</div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
+<div class="card"><h2>第一位 vs 第二位</h2><div class="balls" id="b12"></div><div class="result" id="r12">--</div></div>
+<div class="card"><h2>第一位 vs 第三位</h2><div class="balls" id="b13"></div><div class="result" id="r13">--</div></div>
+<div class="card"><h2>第二位 vs 第三位</h2><div class="balls" id="b23"></div><div class="result" id="r23">--</div></div>
+<div class="card wide"><h2>历史统计（已获取数据）</h2><div class="stats" id="stats">等待数据…</div></div>
+<div class="card wide"><h2>最近开奖记录</h2><div class="tablewrap"><table><thead><tr><th>期号</th><th>时间</th><th>第一位</th><th>第二位</th><th>第三位</th><th>和值</th><th>一对二</th><th>一对三</th><th>二对三</th></tr></thead><tbody id="history"><tr><td colspan="9">等待数据…</td></tr></tbody></table></div></div>
+</section><p class="foot">接口密钥仅保存在服务器环境变量中，不会发送到浏览器。龙虎仅为两号码大小比较：左侧较大为龙，较小为虎，相同为和；不构成预测或投注建议。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const compare=(a,b)=>a>b?'龙':a<b?'虎':'和';
+const klass=x=>x==='龙'?'dragon':x==='虎'?'tiger':'tie';
+function extractRows(payload){
+ let candidates=[payload?.items,payload?.data?.items,payload,payload?.data,payload?.data?.list,payload?.data?.records,payload?.list,payload?.records,payload?.result?.list];
+ let arr=candidates.find(Array.isArray); if(!arr&&payload?.data&&typeof payload.data==='object')arr=[payload.data];
+ return (arr||[]).map(x=>{
+  const raw=x.number??x.numbers??x.openCode??x.open_code??x.code??[x.n1,x.n2,x.n3].filter(v=>v!==undefined).join('+');
+  const m=String(raw??'').match(/(\d+)\s*[+,]\s*(\d+)\s*[+,]\s*(\d+)/);
+  if(!m)return null;const n=m.slice(1).map(Number);if(n.some(v=>v<0||v>9))return null;
+  return {issue:x.drawNbr??x.issue??x.nbr??x.period??x.expect??x.drawNo??'--',time:x.time??x.drawTime??x.date??'--',n,sum:x.sum??x.num??x.total??n.reduce((a,b)=>a+b,0)};
+ }).filter(Boolean);
+}
+function render(rows){
+ const a=rows[0];if(!a)throw Error('API 返回成功，但未识别到三位开奖号码。请核对供应商字段格式。');
+ $('balls').innerHTML=a.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
+ $('issue').textContent='期号：'+a.issue;$('time').textContent='开奖时间：'+a.time;
+ const pairs=[[0,1,'12'],[0,2,'13'],[1,2,'23']];
+ pairs.forEach(([i,j,k])=>{const v=compare(a.n[i],a.n[j]);$('b'+k).innerHTML=`<div class="ball">${a.n[i]}</div><div class="ball">${a.n[j]}</div>`;$('r'+k).innerHTML=`<span class="${klass(v)}">${v==='和'?'和局':v}</span>`});
+ $('stats').innerHTML=pairs.map(([i,j],idx)=>{const c={龙:0,虎:0,和:0};rows.forEach(r=>c[compare(r.n[i],r.n[j])]++);return `<div class="stat"><span class="muted">${['第一位 vs 第二位','第一位 vs 第三位','第二位 vs 第三位'][idx]}</span><b><span class="dragon">龙 ${c.龙}</span> · <span class="tiger">虎 ${c.虎}</span></b><span class="muted">和 ${c.和} / ${rows.length} 期</span></div>`}).join('');
+ $('history').innerHTML=rows.slice(0,100).map(r=>`<tr><td>${r.issue}</td><td>${r.time}</td>${r.n.map(v=>`<td>${v}</td>`).join('')}<td>${r.sum}</td>${pairs.map(([i,j])=>`<td class="${klass(compare(r.n[i],r.n[j]))}">${compare(r.n[i],r.n[j])}</td>`).join('')}</tr>`).join('');
+}
+async function refresh(){
+ $('status').textContent='正在从服务器获取数据…';$('dot').style.background='var(--gold)';
+ try{
+  const [health,latest,history]=await Promise.all([fetch('/api/health').then(r=>r.json()),fetch('/api/latest',{cache:'no-store'}).then(r=>r.json()),fetch('/api/history?limit=100',{cache:'no-store'}).then(r=>r.json()).catch(()=>null)]);
+  if(!health.configured)throw Error('网站尚未配置 API Key 和接口地址。请在部署平台设置环境变量。');
+  if(!latest.ok)throw Error(latest.error||'最新开奖接口失败');
+  const h=history?.ok?extractRows(history.data):[];
+  const l=extractRows(latest.data);
+  const map=new Map();[...l,...h].forEach(r=>map.set(String(r.issue),r));
+  const rows=[...map.values()].sort((a,b)=>String(b.issue).localeCompare(String(a.issue),'en',{numeric:true}));
+  render(rows);$('status').textContent='数据源连接正常 · '+new Date().toLocaleTimeString();$('dot').style.background='var(--green)';
+ }catch(e){$('status').textContent=e.message;$('status').className='error';$('dot').style.background='var(--red)';}
+}
+$('refresh').onclick=refresh;refresh();setInterval(refresh,30000);
+</script></body></html>
