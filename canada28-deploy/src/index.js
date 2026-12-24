@@ -61,7 +61,7 @@ export default {
           // 这样浏览器休眠、网络中断或漏检后，下一次轮询能补齐中间遗漏期数。
           // 最新开奖必须走原站专用实时接口；历史区间仍走日期搜索接口。
           const apiUrl = isLatest
-            ? "https://jnd28-kj.net/api/latest"
+            ? "https://jnd28-kj.net/api/today-history?limit=1000"
             : "https://jnd28-kj.net/api/search?start_date=" +
               encodeURIComponent(chunk.start) + "&end_date=" +
               encodeURIComponent(chunk.end);
@@ -106,8 +106,10 @@ export default {
               throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
             }
             data = await response.json();
-            if (!Array.isArray(data)) {
-              throw new Error("开奖接口返回格式不是数组");
+            // 今日历史接口可能返回数组，也可能返回 {data:[...]} / {latest:{...}} 等对象；
+            // collectItems 会在后面统一展开，不能因顶层不是数组就丢弃实时数据。
+            if (!Array.isArray(data) && (data === null || typeof data !== "object")) {
+              throw new Error("开奖接口返回格式不是有效 JSON 记录");
             }
             // 只有确实有开奖记录时才缓存；空数组不缓存，避免空结果锁死6小时。
             if (data.length > 0) {
