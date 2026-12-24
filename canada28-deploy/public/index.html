@@ -20,7 +20,7 @@
 .scratch-actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
 .scratch-actions button{padding:7px 12px;font-size:10px}
 .scratch-sum{font-size:16px;font-weight:900;color:var(--red);margin-left:4px}
-.scratch-hint{font-size:9px;color:var(--muted)}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:15px;font-weight:800}.result{font-size:17px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:14px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:11px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{font-size:10px;padding:7px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:9px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:9px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
+.scratch-hint{font-size:9px;color:var(--muted)}.digit-low{color:#35c978!important}.digit-high{color:#ff626f!important}.ball{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#fff,#aebdd6);color:#15213a;display:grid;place-items:center;font-size:15px;font-weight:800}.result{font-size:17px;font-weight:800;margin-top:10px}.dragon{color:var(--red)}.tiger{color:var(--blue)}.tie{color:var(--gold)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.jump-card{background:#1c2a43;padding:13px;border-radius:10px}.stat b{display:block;font-size:14px;margin:5px 0}.jump-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jump-card h3{margin:0 0 9px;font-size:11px;color:var(--muted)}.line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.line:last-child{border:0}.num{font-weight:800}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:750px}th,td{font-size:10px;padding:7px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);position:sticky;top:0;background:var(--panel)}.error{color:#ff9cab}.good{color:var(--green)}.foot{margin-top:14px;color:var(--muted);font-size:9px;line-height:1.7}.tag{display:inline-block;border:1px solid var(--line);padding:3px 7px;border-radius:7px;font-size:9px;color:var(--muted)}.event-list{max-height:360px;overflow:auto}.event-list table{min-width:600px}@media(max-width:760px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.stats,.jump-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main class="wrap">
@@ -114,7 +114,8 @@ function renderScratch(row,forceReset=false){
  if(forceReset||scratchIssue!==String(row.issue)){
   scratchIssue=String(row.issue);scratchRevealed=[false,false,false,false];
   const scratchValues=[...row.n.map(Number),row.n.reduce((sum,v)=>sum+Number(v),0)];
-  $('scratchRow').innerHTML=scratchValues.map((v,i)=>'<div class="scratch-item"><div class="scratch-wrap"><div class="scratch-value">'+v+'</div><canvas class="scratch-canvas" data-scratch="'+i+'" aria-label="刮开'+(i===3?'本期和值':'第'+(i+1)+'位')+'"></canvas></div><span class="scratch-caption">'+(i===3?'本期和值':'第'+(i+1)+'位')+'</span></div>').join('');
+  const digitClass=v=>Number(v)<=4?'digit-low':'digit-high';
+  $('scratchRow').innerHTML=scratchValues.map((v,i)=>'<div class="scratch-item"><div class="scratch-wrap"><div class="scratch-value '+(i<3?digitClass(v):'')+'">'+v+'</div><canvas class="scratch-canvas" data-scratch="'+i+'" aria-label="刮开'+(i===3?'本期和值':'第'+(i+1)+'位')+'"></canvas></div><span class="scratch-caption">'+(i===3?'本期和值':'第'+(i+1)+'位')+'</span></div>').join('');
   $('scratchRow').querySelectorAll('canvas').forEach((canvas,i)=>drawScratchCard(canvas,i));
   $('scratchSum').textContent='';
  }
@@ -138,7 +139,7 @@ function render(rows,meta){
  if(!rows.length) throw new Error('接口返回成功，但所选日期范围没有可用开奖记录。请扩大日期范围。');
  const newest=rows[0];
  renderScratch(newest);
- $('balls').innerHTML=newest.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
+ $('balls').innerHTML=newest.n.map((v,i)=>`<div><div class="ball ${Number(v)<=4?'digit-low':'digit-high'}">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
  $('issue').textContent='期号：'+newest.issue;$('time').textContent='开奖时间：'+newest.time;
  $('latestSum').textContent=newest.n.reduce((sum,v)=>sum+Number(v),0);
  $('total').textContent=rows.length.toLocaleString()+' 期';
@@ -150,7 +151,7 @@ function render(rows,meta){
  $('jumpStats').innerHTML=results.map(x=>{const count=x.events.length;const active=x.active;const last=x.lastEvent;return `<div class="jump-card"><h3>${x.name}</h3><div class="line"><span>历史爆点次数</span><b class="num">${count}</b></div><div class="line"><span>上一次爆点期号</span><b class="num">${last?last.issue:'暂无爆点'}</b></div><div class="line"><span>上一次爆点时间</span><b class="num">${last?(last.time||'时间未提供'):'—'}</b></div><div class="line"><span>爆点后至今未再次爆点</span><b class="num">${last?x.periodsSinceLastEvent+' 期':'—'}</b></div><div class="line"><span>当前连续单跳</span><b class="num">${x.jumps} / 8</b></div><div class="line"><span>距离下次爆点</span><b class="num">${Math.max(0,8-x.jumps)} 次</b></div><div class="line"><span>当前爆点状态</span><b class="num ${active?'good':''}">${active?`已爆 · 后续 ${active.post} 跳`:'未处于爆点延续'}</b></div></div>`}).join('');
  const eventRows=results.flatMap(x=>x.events.map(e=>({name:x.name,...e}))).sort((a,b)=>Number(b.issue)-Number(a.issue));
  $('events').innerHTML=eventRows.length?eventRows.map(e=>`<tr><td>${e.name}</td><td>${e.issue}</td><td>${e.time}</td><td>${e.post}</td><td>${e.breakIssue||'—'}</td><td class="${e.closed?'muted':'good'}">${e.closed?'已中断':'进行中'}</td></tr>`).join(''):'<tr><td colspan="6">所选历史范围内没有达到8次单跳的爆点</td></tr>';
- $('history').innerHTML=rows.slice(0,100).map(r=>`<tr><td>${r.issue}</td><td>${r.time}</td>${r.n.map(v=>`<td>${v}</td>`).join('')}<td>${r.sum}</td>${pairs.map(([i,j])=>`<td class="${klass(compare(r.n[i],r.n[j]))}">${compare(r.n[i],r.n[j])}</td>`).join('')}</tr>`).join('');
+ $('history').innerHTML=rows.slice(0,100).map(r=>`<tr><td>${r.issue}</td><td>${r.time}</td>${r.n.map(v=>`<td class="${Number(v)<=4?'digit-low':'digit-high'}">${v}</td>`).join('')}<td>${r.sum}</td>${pairs.map(([i,j])=>`<td class="${klass(compare(r.n[i],r.n[j]))}">${compare(r.n[i],r.n[j])}</td>`).join('')}</tr>`).join('');
  try { localStorage.setItem('canada28-dashboard-snapshot', JSON.stringify({ rows: rows.slice(0, MAX_RECORDS), meta })); } catch (_) {}
 }
 async function load(){
