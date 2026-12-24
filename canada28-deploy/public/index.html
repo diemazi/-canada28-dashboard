@@ -124,7 +124,14 @@ function setScratchMode(enabled){
  $('scratchPanel').classList.toggle('active',enabled);
  if(enabled&&allRows.length)renderScratch(allRows[0],true);
 }
-$('scratchMode').addEventListener('change',e=>setScratchMode(e.target.checked));
+const SCRATCH_MODE_KEY='canada28-scratch-mode';
+const savedScratchMode=localStorage.getItem(SCRATCH_MODE_KEY)==='on';
+$('scratchMode').checked=savedScratchMode;
+$('scratchMode').addEventListener('change',e=>{
+ localStorage.setItem(SCRATCH_MODE_KEY,e.target.checked?'on':'off');
+ setScratchMode(e.target.checked);
+});
+setScratchMode(savedScratchMode);
 
 function render(rows,meta){
  if(!rows.length) throw new Error('接口返回成功，但所选日期范围没有可用开奖记录。请扩大日期范围。');
