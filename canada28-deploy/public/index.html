@@ -140,12 +140,25 @@ let drawSoundEnabled=localStorage.getItem('canada28-draw-sound')==='on';
 function updateSoundButton(){const b=$('soundToggle');if(b)b.textContent=drawSoundEnabled?'🔔 开奖提示声：已开启':'🔕 开启开奖提示声';}
 function playDrawSound(force=false){
  if((!drawSoundEnabled&&!force)||!drawSoundContext)return;
- const ctx=drawSoundContext;if(ctx.state==='suspended')ctx.resume();
- const now=ctx.currentTime;
- [880,1175,1568].forEach((freq,i)=>{
-  const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;
-  gain.gain.setValueAtTime(0.0001,now+i*0.16);gain.gain.exponentialRampToValueAtTime(0.16,now+i*0.16+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,now+i*0.16+0.22);
-  osc.connect(gain);gain.connect(ctx.destination);osc.start(now+i*0.16);osc.stop(now+i*0.16+0.23);
+ const ctx=drawSoundContext;
+ if(ctx.state==='suspended')ctx.resume();
+ const start=ctx.currentTime;
+ // 三声清脆、相同音高的“叮叮叮”，叠加轻微泛音，模拟铃声质感。
+ [0,0.34,0.68].forEach(offset=>{
+  const bell=ctx.createOscillator(), overtone=ctx.createOscillator();
+  const volume=ctx.createGain(), overtoneVolume=ctx.createGain();
+  bell.type='sine';bell.frequency.setValueAtTime(1046.5,start+offset);
+  overtone.type='sine';overtone.frequency.setValueAtTime(2093,start+offset);
+  volume.gain.setValueAtTime(0.0001,start+offset);
+  volume.gain.exponentialRampToValueAtTime(0.22,start+offset+0.018);
+  volume.gain.exponentialRampToValueAtTime(0.0001,start+offset+0.30);
+  overtoneVolume.gain.setValueAtTime(0.0001,start+offset);
+  overtoneVolume.gain.exponentialRampToValueAtTime(0.045,start+offset+0.012);
+  overtoneVolume.gain.exponentialRampToValueAtTime(0.0001,start+offset+0.20);
+  bell.connect(volume);volume.connect(ctx.destination);
+  overtone.connect(overtoneVolume);overtoneVolume.connect(ctx.destination);
+  bell.start(start+offset);bell.stop(start+offset+0.32);
+  overtone.start(start+offset);overtone.stop(start+offset+0.22);
  });
 }
 $('soundToggle').addEventListener('click',async()=>{
