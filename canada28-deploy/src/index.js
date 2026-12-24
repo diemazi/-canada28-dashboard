@@ -98,7 +98,7 @@ export default {
               const cacheResponse = new Response(JSON.stringify(data), {
                 headers: {
                   "content-type": "application/json; charset=utf-8",
-                  "cache-control": "public, max-age=21600"
+                  "cache-control": isLatest ? "public, max-age=8" : "public, max-age=21600"
                 }
               });
               await cache.put(cacheKey, cacheResponse);
