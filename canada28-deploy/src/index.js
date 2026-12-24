@@ -34,7 +34,8 @@ export default {
         const isLatest = url.pathname === "/api/latest";
         if (isLatest && env.DRAW_KV) {
           const saved = await env.DRAW_KV.get("latest-snapshot", "json");
-          if (saved && Array.isArray(saved.rows) && saved.rows.length) {
+          const snapshotAgeMs = saved?.syncedAt ? Date.now() - Date.parse(saved.syncedAt) : Infinity;
+          if (saved && Array.isArray(saved.rows) && saved.rows.length && snapshotAgeMs >= 0 && snapshotAgeMs <= 120000) {
             return json({ ok: true, rows: saved.rows, source: "background-cron", syncedAt: saved.syncedAt, latestIssue: saved.latestIssue });
           }
         }
