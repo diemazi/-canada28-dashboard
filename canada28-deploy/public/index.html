@@ -6,6 +6,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151f34;--line:#2a3a58;--muted:#9aabc8;--txt:#f2f5ff;--red:#ff647c;--blue:#72a7ff;--gold:#f4c66a;--green:#25c58a}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101c35,#080d19);color:var(--txt);font:15px system-ui,sans-serif}.wrap{max-width:1150px;margin:auto;padding:24px 16px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}h1{margin:0;font-size:27px}.muted{color:var(--muted);font-size:13px}.status{margin-top:8px}button,input{background:#253653;color:white;border:1px solid #40577c;padding:10px 13px;border-radius:9px;font:inherit}button{cursor:pointer}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:18px}.toolbar input{width:145px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.card h2{font-size:15px;color:var(--muted);margin:0 0 12px}.wide{grid-column:span 3}.balls{display:flex;gap:9px}
+.latest-result-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.latest-sum{display:flex;align-items:center;gap:10px;padding:9px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}.latest-sum strong{font-size:30px;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
 .mode-control{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--muted);font-size:12px}
 .mode-control input{accent-color:#e7b84d;width:17px;height:17px;padding:0}
 .scratch-panel{display:none;margin-top:14px}
@@ -26,7 +27,7 @@
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
-<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="balls" id="balls">等待数据…</div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
+<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="latest-result-row"><div class="balls" id="balls">等待数据…</div><div class="latest-sum"><span class="muted">本期和值</span><strong id="latestSum">--</strong></div></div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
 <div class="card"><h2>数据来源</h2><div class="result" style="font-size:18px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
@@ -139,6 +140,7 @@ function render(rows,meta){
  renderScratch(newest);
  $('balls').innerHTML=newest.n.map((v,i)=>`<div><div class="ball">${v}</div><div class="muted">第${i+1}位</div></div>`).join('');
  $('issue').textContent='期号：'+newest.issue;$('time').textContent='开奖时间：'+newest.time;
+ $('latestSum').textContent=newest.n.reduce((sum,v)=>sum+Number(v),0);
  $('total').textContent=rows.length.toLocaleString()+' 期';
  $('rangeText').textContent=`最早期号 ${rows[rows.length-1].issue} · 最新期号 ${rows[0].issue}`;
  $('sourceState').textContent=`扫描 ${meta.scannedMonths} 个月，其中 ${meta.monthsWithData} 个月有数据`;
