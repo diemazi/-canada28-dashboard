@@ -121,6 +121,7 @@ function renderScratch(row,forceReset=false){
 }
 function setScratchMode(enabled){
  $('balls').style.display=enabled?'none':'flex';
+ $('latestSum').parentElement.style.display=enabled?'none':'flex';
  $('scratchPanel').classList.toggle('active',enabled);
  if(enabled&&allRows.length)renderScratch(allRows[0],true);
 }
