@@ -27,7 +27,7 @@
 <header><div><h1>加拿大28 · 三组龙虎单跳统计</h1><div class="muted">历史数据来源：jnd28-kj.net · 自动获取最新约2,000期 · 其他日期可手动查询 · 和局不参与计算</div><div class="status muted" id="status">准备获取历史开奖数据…</div></div><button id="refresh">重新获取最新2,000期</button></header>
 <div class="toolbar"><span class="muted">历史开始日期</span><input id="fromDate" type="date"><span class="muted">结束日期</span><input id="toDate" type="date"><button id="load">加载所选范围</button><span class="tag" id="coverage">尚未加载</span></div>
 <section class="grid">
-<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="latest-result-row"><div class="balls" id="balls">等待数据…</div><div class="latest-sum"><span class="muted">本期和值</span><strong id="latestSum">--</strong></div></div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><p class="muted" id="countdown" style="margin:0">下期倒计时：--:--</p><button id="musicButton" type="button" style="padding:6px 10px">▶ 手动播放音乐</button></div></div>
+<div class="card"><h2 style="display:flex;align-items:center;gap:8px">最新开奖号码<label class="mode-control"><input id="scratchMode" type="checkbox">刮奖模式</label></h2><div class="latest-result-row"><div class="balls" id="balls">等待数据…</div><div class="latest-sum"><span class="muted">本期和值</span><strong id="latestSum">--</strong></div></div><div class="scratch-panel" id="scratchPanel"><div class="scratch-row" id="scratchRow"></div><div class="scratch-actions"><span class="scratch-hint">按住鼠标左键或手指，在每个圆片上来回拖动刮开；点击不会揭晓号码。</span><span class="scratch-sum" id="scratchSum"></span></div></div><p class="muted" id="issue">期号：--</p><p class="muted" id="time">开奖时间：--</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><p class="muted" id="countdown" style="margin:0">下期倒计时：--:--</p><button id="musicButton" type="button" style="padding:6px 10px">▶ 播放《梦醒时分》</button></div></div>
 <div class="card"><h2>全历史记录范围</h2><div class="result" id="total">--</div><div class="muted" id="rangeText">尚未获取</div></div>
 <div class="card"><h2>数据来源</h2><div class="result" style="font-size:16px">jnd28-kj.net</div><div class="muted" id="sourceState">等待接口返回</div></div>
 <div class="card wide"><h2>全历史龙虎结果统计（和单独显示，不计入单跳）</h2><div class="stats" id="basicStats">等待数据…</div></div>
@@ -134,7 +134,7 @@ $('scratchMode').addEventListener('change',e=>{
  setScratchMode(e.target.checked);
 });
 setScratchMode(savedScratchMode);
-$('musicButton').addEventListener('click',()=>window.open('https://www.joox.com/id/single/2HzUMIOzWOArqldMbRvOUA%3D%3D','_blank','noopener,noreferrer'));
+$('musicButton').addEventListener('click',()=>window.open('https://www.joox.com/my-zh_cn/single/AjfQDNkIOGx7gHrJz6wWjw%3D%3D','_blank','noopener,noreferrer'));
 
 let nextDrawAt=0;
 function setNextDrawTime(drawTime){
