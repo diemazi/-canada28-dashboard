@@ -65,28 +65,32 @@ export default {
             : "https://jnd28-kj.net/api/search?start_date=" +
               encodeURIComponent(chunk.start) + "&end_date=" +
               encodeURIComponent(chunk.end);
+          // 实时接口绝不读取或写入 Cloudflare Cache。历史缓存与实时缓存分离，
+          // 并给上游请求加时间戳，避免中间 CDN 返回上一轮开奖快照。
+          const requestUrl = isLatest
+            ? apiUrl + (apiUrl.includes("?") ? "&" : "?") + "_live=" + Date.now()
+            : apiUrl;
           const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
-          const cached = await cache.match(cacheKey);
+          const cached = isLatest ? null : await cache.match(cacheKey);
           if (cached) {
             const cachedData = await cached.json();
-            // 空数组可能是上游临时无数据时产生的旧缓存，不能长期沿用。
-            if (Array.isArray(cachedData) && cachedData.length > 0) {
-              data = cachedData;
-            } else {
-              await cache.delete(cacheKey);
-            }
+            if (Array.isArray(cachedData) && cachedData.length > 0) data = cachedData;
+            else await cache.delete(cacheKey);
           }
           if (data === null) {
             let response = null;
             let lastFetchError = null;
             for (let attempt = 0; attempt < 3; attempt++) {
               try {
-                response = await fetch(apiUrl, {
+                response = await fetch(requestUrl, {
                   headers: {
                     "Accept": "application/json",
-                    "User-Agent": "Canada28Dashboard/1.0"
+                    "User-Agent": "Canada28Dashboard/1.0",
+                    "Cache-Control": "no-cache",
+                    "Pragma": "no-cache"
                   },
+                  cache: "no-store",
                   signal: AbortSignal.timeout(12000)
                 });
                 if (response.status !== 429 && response.status < 500) break;
@@ -106,17 +110,15 @@ export default {
               throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
             }
             data = await response.json();
-            // 今日历史接口可能返回数组，也可能返回 {data:[...]} / {latest:{...}} 等对象；
-            // collectItems 会在后面统一展开，不能因顶层不是数组就丢弃实时数据。
             if (!Array.isArray(data) && (data === null || typeof data !== "object")) {
               throw new Error("开奖接口返回格式不是有效 JSON 记录");
             }
-            // 只有确实有开奖记录时才缓存；空数组不缓存，避免空结果锁死6小时。
-            if (data.length > 0) {
+            // 只有历史区间写入6小时缓存；实时结果完全绕过缓存。
+            if (!isLatest && Array.isArray(data) && data.length > 0) {
               const cacheResponse = new Response(JSON.stringify(data), {
                 headers: {
                   "content-type": "application/json; charset=utf-8",
-                  "cache-control": isLatest ? "public, max-age=8" : "public, max-age=21600"
+                  "cache-control": "public, max-age=21600"
                 }
               });
               await cache.put(cacheKey, cacheResponse);
