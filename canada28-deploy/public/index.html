@@ -290,12 +290,11 @@ async function pollLatest(){
   if(currentLatest && Number(sourceLatest.issue)<Number(currentLatest.issue)){
    throw new Error('上游最新期号 '+sourceLatest.issue+' 落后于仪表盘 '+currentLatest.issue+'，已停止显示“同步正常”并继续重试');
   }
-  const from=$('fromDate').value;
-  const to=$('toDate').value||new Date().toISOString().slice(0,10);
+  // 实时接口返回的是开奖源最近记录；即使历史查询的结束日期尚未手动改到今天，
+  // 也必须先合并实时记录，避免日期筛选把最新开奖挡在统计页之外。
   const map=new Map(allRows.map(r=>[String(r.issue),r]));
   for(const r of liveRows){
-   const day=String(r.time||'').slice(0,10);
-   if((!day||(day>=from&&day<=to)) && r.issue!=null) map.set(String(r.issue),r);
+   if(r.issue!=null) map.set(String(r.issue),r);
   }
   const next=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue)).slice(0,MAX_RECORDS);
   if(currentLatest && Number(sourceLatest.issue)>Number(currentLatest.issue)){
