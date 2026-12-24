@@ -173,13 +173,17 @@ export default {
           ]);
 
           let values = pick(item, [
-            "numbers", "open_code", "openCode", "draw_result", "code"
+            "n", "numbers", "open_code", "openCode", "draw_result", "code"
           ]);
           let n1 = pick(item, ["canada28_num_1", "canada28_num1", "num_1", "number1", "n1", "first"]);
           let n2 = pick(item, ["canada28_num_2", "canada28_num2", "num_2", "number2", "n2", "second"]);
           let n3 = pick(item, ["canada28_num_3", "canada28_num3", "num_3", "number3", "n3", "third"]);
 
-          if ((n1 === undefined || n2 === undefined || n3 === undefined) && values !== undefined) {
+          // The live source may already return normalized rows: { issue, time, n: [a,b,c], sum }.
+          // Accept that shape directly; otherwise parse the source's legacy number fields.
+          if ((n1 === undefined || n2 === undefined || n3 === undefined) && Array.isArray(values) && values.length >= 3) {
+            [n1, n2, n3] = values.slice(0, 3);
+          } else if ((n1 === undefined || n2 === undefined || n3 === undefined) && values !== undefined) {
             const parts = String(values).match(/\d+/g);
             if (parts && parts.length >= 3) [n1, n2, n3] = parts.slice(0, 3);
           }
