@@ -58,7 +58,7 @@ function showDrawPopup(row){
  $('drawPopupTime').textContent=scratchOn?'':('开奖时间：'+(row.time||'以源站记录为准'));
  $('drawPopup').classList.add('show');
  if(drawPopupTimer)clearTimeout(drawPopupTimer);
- drawPopupTimer=setTimeout(closeDrawPopup,6500);
+ drawPopupTimer=setTimeout(closeDrawPopup,60000);
 }
 function closeDrawPopup(){
  $('drawPopup').classList.remove('show');
