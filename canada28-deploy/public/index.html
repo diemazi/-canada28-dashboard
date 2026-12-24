@@ -66,6 +66,7 @@ function render(rows,meta){
  const eventRows=results.flatMap(x=>x.events.map(e=>({name:x.name,...e}))).sort((a,b)=>Number(b.issue)-Number(a.issue));
  $('events').innerHTML=eventRows.length?eventRows.map(e=>`<tr><td>${e.name}</td><td>${e.issue}</td><td>${e.time}</td><td>${e.post}</td><td>${e.breakIssue||'—'}</td><td class="${e.closed?'muted':'good'}">${e.closed?'已中断':'进行中'}</td></tr>`).join(''):'<tr><td colspan="6">所选历史范围内没有达到8次单跳的爆点</td></tr>';
  $('history').innerHTML=rows.slice(0,100).map(r=>`<tr><td>${r.issue}</td><td>${r.time}</td>${r.n.map(v=>`<td>${v}</td>`).join('')}<td>${r.sum}</td>${pairs.map(([i,j])=>`<td class="${klass(compare(r.n[i],r.n[j]))}">${compare(r.n[i],r.n[j])}</td>`).join('')}</tr>`).join('');
+ try { localStorage.setItem('canada28-dashboard-snapshot', JSON.stringify({ rows: rows.slice(0, MAX_RECORDS), meta })); } catch (_) {}
 }
 async function load(){
  $('status').textContent='正在准备按月获取历史开奖…';$('status').className='status muted';$('coverage').textContent='正在扫描…';
@@ -79,8 +80,8 @@ async function load(){
   months.push({from:a.toISOString().slice(0,10),to:b.toISOString().slice(0,10)});
   cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));
  }
- const collected=new Map();let monthsWithData=0;
- allRows=[];archiveMeta={scannedMonths:months.length,monthsWithData:0};
+ const collected=new Map(allRows.map(r=>[String(r.issue),r]));let monthsWithData=0;
+ archiveMeta={scannedMonths:months.length,monthsWithData:0};
  try{
   let completed=0;
   const concurrency=2;
@@ -155,5 +156,14 @@ async function pollLatest(){
   $('status').className='status error';
  }
 }
-$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setDate(start.getDate()-10);$('fromDate').value=start.toISOString().slice(0,10);$('toDate').value=now.toISOString().slice(0,10);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setDate(twoMonthsAgo.getDate()-10);$('fromDate').value=twoMonthsAgo.toISOString().slice(0,10);$('toDate').value=today.toISOString().slice(0,10);load();setInterval(pollLatest,10000);
+$('refresh').onclick=()=>{const now=new Date();const start=new Date(now);start.setDate(start.getDate()-10);$('fromDate').value=start.toISOString().slice(0,10);$('toDate').value=now.toISOString().slice(0,10);load();};$('load').onclick=load;const today=new Date();const twoMonthsAgo=new Date(today);twoMonthsAgo.setDate(twoMonthsAgo.getDate()-10);$('fromDate').value=twoMonthsAgo.toISOString().slice(0,10);$('toDate').value=today.toISOString().slice(0,10);
+try { const saved=JSON.parse(localStorage.getItem('canada28-dashboard-snapshot')||'null');
+ if(saved && Array.isArray(saved.rows) && saved.rows.length) {
+  allRows=saved.rows.filter(r=>r && r.issue!=null && Array.isArray(r.n) && r.n.length===3).slice(0,MAX_RECORDS);
+  archiveMeta=saved.meta||archiveMeta; render(allRows,archiveMeta);
+  $('status').textContent='已显示上次成功保存的数据，正在重新连接源站核对最新开奖…';
+  $('status').className='status muted';
+ }
+} catch (_) {}
+load();setInterval(pollLatest,10000);
 </script></body></html>
