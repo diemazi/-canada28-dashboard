@@ -59,9 +59,12 @@ export default {
           // 实时接口直接读取原站最新开奖，不能用历史日期搜索接口冒充实时数据。
           // 实时轮询也查询最近三天的完整开奖记录，而不是只取单条 latest。
           // 这样浏览器休眠、网络中断或漏检后，下一次轮询能补齐中间遗漏期数。
-          const apiUrl = "https://jnd28-kj.net/api/search?start_date=" +
-            encodeURIComponent(chunk.start) + "&end_date=" +
-            encodeURIComponent(chunk.end);
+          // 最新开奖必须走原站专用实时接口；历史区间仍走日期搜索接口。
+          const apiUrl = isLatest
+            ? "https://jnd28-kj.net/api/latest"
+            : "https://jnd28-kj.net/api/search?start_date=" +
+              encodeURIComponent(chunk.start) + "&end_date=" +
+              encodeURIComponent(chunk.end);
           const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
           const cached = await cache.match(cacheKey);
