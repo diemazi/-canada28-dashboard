@@ -164,8 +164,14 @@ async function loadMusicBlob(){
 function setCurrentMusic(blob,name){
  const audio=$('customAudio');
  if(currentMusicUrl)URL.revokeObjectURL(currentMusicUrl);
- currentMusicUrl=URL.createObjectURL(blob);
+ const ext=String(name||'').split('.').pop().toLowerCase();
+ const mimeByExt={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',webm:'audio/webm',flac:'audio/flac'};
+ const playableBlob=(!blob.type||blob.type==='application/octet-stream')&&mimeByExt[ext]?new Blob([blob],{type:mimeByExt[ext]}):blob;
+ currentMusicUrl=URL.createObjectURL(playableBlob);
+ audio.pause();
+ audio.removeAttribute('src');
  audio.src=currentMusicUrl;
+ audio.load();
  $('musicName').textContent=name;
  $('musicButton').disabled=false;
  $('musicButton').textContent='▶ 播放';
@@ -183,7 +189,12 @@ $('musicButton').addEventListener('click',async()=>{
  if(!audio.src)return;
  if(audio.paused){
   try{await audio.play();$('musicButton').textContent='⏸ 暂停';}
-  catch(err){alert('这首歌曲暂时无法播放，请重新选择音频文件。');}
+  catch(err){
+   const mediaError=audio.error;
+   const detail=mediaError?('媒体错误代码：'+mediaError.code):((err&&err.name?err.name+'：':'')+(err&&err.message?err.message:'未知原因'));
+   $('musicName').textContent='播放失败：'+detail;
+   alert('歌曲已上传，但浏览器无法播放。原因：'+detail+'。请尝试转换为普通 MP3（MP3/AAC 编码）后重新上传。');
+  }
  }else{audio.pause();$('musicButton').textContent='▶ 播放';}
 });
 $('customAudio').addEventListener('ended',()=>$('musicButton').textContent='▶ 播放');
