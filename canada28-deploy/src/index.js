@@ -136,34 +136,28 @@ export default {
           cursor = new Date(chunkEnd.getTime() + 86400000);
         }
 
-        // 逐月串行请求，避免同时请求数十个月触发 jnd28-kj.net 的 HTTP 429 限流。
-        // 每个月缓存 6 小时；新开奖由 /api/latest 单独补充。
+        // 历史区间先按月请求；若返回接近上游常见分页上限的数量，
+        // 自动二分日期时间范围继续取数，避免每月只拿到前 1,000 条。
         const cache = caches.default;
         const results = [];
-        for (let index = 0; index < chunks.length; index++) {
-          const chunk = chunks[index];
-          // 上游历史接口示例使用 %20 编码日期中的空格；
-          // 不使用 URLSearchParams（它会把空格编码成 +），避免上游解析不一致。
-          // 实时接口直接读取原站最新开奖，不能用历史日期搜索接口冒充实时数据。
-          // 实时轮询也查询最近三天的完整开奖记录，而不是只取单条 latest。
-          // 这样浏览器休眠、网络中断或漏检后，下一次轮询能补齐中间遗漏期数。
-          // 最新开奖必须走原站专用实时接口；历史区间仍走日期搜索接口。
+        let upstreamRequestCount = 0;
+        let splitRequestCount = 0;
+
+        async function fetchRange(chunk, depth = 0) {
           const apiUrl = isLatest
             ? "https://jnd28-kj.net/api/today-history?limit=1000"
             : "https://jnd28-kj.net/api/search?start_date=" +
               encodeURIComponent(chunk.start) + "&end_date=" +
               encodeURIComponent(chunk.end);
-          // 实时接口绝不读取或写入 Cloudflare Cache。历史缓存与实时缓存分离，
-          // 并给上游请求加时间戳，避免中间 CDN 返回上一轮开奖快照。
           const requestUrl = isLatest
-            ? apiUrl + (apiUrl.includes("?") ? "&" : "?") + "_live=" + Date.now()
+            ? apiUrl + "&_live=" + Date.now()
             : apiUrl;
           const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
           const cached = isLatest ? null : await cache.match(cacheKey);
           if (cached) {
             const cachedData = await cached.json();
-            if (Array.isArray(cachedData) && cachedData.length > 0) data = cachedData;
+            if (collectItems(cachedData).length > 0) data = cachedData;
             else await cache.delete(cacheKey);
           }
           if (data === null) {
@@ -187,35 +181,45 @@ export default {
                 lastFetchError = fetchError;
                 response = null;
               }
-              if (attempt < 2) {
-                await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
-              }
+              if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
             }
-            if (!response) {
-              throw new Error("上游开奖接口连续超时或网络失败：" + (lastFetchError?.message || "未知错误"));
-            }
-            if (!response.ok) {
-              throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
-            }
+            if (!response) throw new Error("上游开奖接口连续超时或网络失败：" + (lastFetchError?.message || "未知错误"));
+            if (!response.ok) throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
             data = await response.json();
-            if (!Array.isArray(data) && (data === null || typeof data !== "object")) {
-              throw new Error("开奖接口返回格式不是有效 JSON 记录");
-            }
-            // 只有历史区间写入6小时缓存；实时结果完全绕过缓存。
-            if (!isLatest && Array.isArray(data) && data.length > 0) {
-              const cacheResponse = new Response(JSON.stringify(data), {
-                headers: {
-                  "content-type": "application/json; charset=utf-8",
-                  "cache-control": "public, max-age=21600"
-                }
-              });
-              await cache.put(cacheKey, cacheResponse);
+            if (data === null || (typeof data !== "object")) throw new Error("开奖接口返回格式不是有效 JSON 记录");
+            if (!isLatest && collectItems(data).length > 0) {
+              await cache.put(cacheKey, new Response(JSON.stringify(data), {
+                headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=21600" }
+              }));
             }
           }
-          results.push(data);
-          if (index < chunks.length - 1 && !cached) {
-            await new Promise(resolve => setTimeout(resolve, 1200));
+          upstreamRequestCount++;
+          const rowCount = collectItems(data).length;
+
+          // 950 是保守阈值：即使上游截断在 1,000 条，也会触发拆分。
+          if (!isLatest && rowCount >= 950) {
+            const startMs = Date.parse(chunk.start.replace(" ", "T") + "Z");
+            const endMs = Date.parse(chunk.end.replace(" ", "T") + "Z");
+            if (depth >= 10 || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs - startMs < 2000) {
+              throw new Error("历史接口返回 " + rowCount + " 条，已达到拆分精度上限；为避免漏数，本次不标记为完整");
+            }
+            const midpoint = Math.floor(((startMs + endMs) / 2) / 1000) * 1000;
+            const leftEnd = new Date(midpoint - 1000).toISOString().slice(0, 19).replace("T", " ");
+            const rightStart = new Date(midpoint).toISOString().slice(0, 19).replace("T", " ");
+            splitRequestCount++;
+            await new Promise(resolve => setTimeout(resolve, 250));
+            const left = await fetchRange({ start: chunk.start, end: leftEnd }, depth + 1);
+            await new Promise(resolve => setTimeout(resolve, 250));
+            const right = await fetchRange({ start: rightStart, end: chunk.end }, depth + 1);
+            return left.concat(right);
           }
+          return [data];
+        }
+
+        for (let index = 0; index < chunks.length; index++) {
+          const found = await fetchRange(chunks[index]);
+          results.push(...found);
+          if (index < chunks.length - 1) await new Promise(resolve => setTimeout(resolve, 500));
         }
 
         // 上游响应可能是数组，也可能包在 data/list/records 等字段中。
@@ -300,6 +304,8 @@ export default {
           ok: true,
           rows,
           scannedMonths: chunks.length,
+          upstreamRequests: upstreamRequestCount,
+          autoSplitRanges: splitRequestCount,
           monthsWithData: results.filter(x => collectItems(x).length > 0).length,
           upstreamRows: upstreamItems.length,
           skippedRows,
