@@ -1,31 +1,88 @@
 export default {
   // Independent background sync: runs on Cloudflare Cron even when no browser is open.
   async scheduled(controller, env, ctx) {
+    const startedAt = new Date().toISOString();
+    const startedMs = Date.now();
     if (!env.DRAW_KV) {
       console.error("DRAW_KV binding missing; create and bind the KV namespace.");
       return;
     }
+    let lastError = null;
     try {
-      const response = await fetch("https://jnd28-kj.net/api/today-history?limit=1000&_cron=" + Date.now(), {
-        headers: { "Accept": "application/json", "Cache-Control": "no-cache", "Pragma": "no-cache" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(15000)
-      });
-      if (!response.ok) throw new Error("开奖源 HTTP " + response.status);
-      const rows = normalizeRows(await response.json());
-      if (!rows.length) throw new Error("开奖源没有返回可识别的开奖记录");
-      const snapshot = { ok: true, syncedAt: new Date().toISOString(), latestIssue: rows[0].issue, rows: rows.slice(0, 1000) };
+      let rows = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await fetch("https://jnd28-kj.net/api/today-history?limit=1000&_cron=" + Date.now() + "_" + attempt, {
+            headers: { "Accept": "application/json", "Cache-Control": "no-cache", "Pragma": "no-cache" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(15000)
+          });
+          if (!response.ok) throw new Error("开奖源 HTTP " + response.status);
+          rows = normalizeRows(await response.json());
+          if (!rows.length) throw new Error("开奖源没有返回可识别的开奖记录");
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+        }
+      }
+      if (!rows.length) throw lastError || new Error("连续三次获取开奖数据失败");
+      const previous = await env.DRAW_KV.get("latest-snapshot", "json");
+      const latest = rows[0];
+      if (previous?.latestIssue && Number(previous.latestIssue) > Number(latest.issue)) {
+        throw new Error("上游返回期号 " + latest.issue + " 落后于 KV 已保存期号 " + previous.latestIssue + "，为防止旧数据覆盖已保留原快照");
+      }
+      const syncedAt = new Date().toISOString();
+      const snapshot = { ok: true, syncedAt, latestIssue: latest.issue, rows: rows.slice(0, 1000) };
       await env.DRAW_KV.put("latest-snapshot", JSON.stringify(snapshot), { expirationTtl: 259200 });
-      console.log("Canada28 background sync OK:", snapshot.latestIssue, "rows:", rows.length);
+      const status = {
+        ok: true, startedAt, finishedAt: syncedAt, syncedAt,
+        latestIssue: snapshot.latestIssue, rowCount: snapshot.rows.length,
+        durationMs: Date.now() - startedMs, error: null
+      };
+      await env.DRAW_KV.put("sync-status", JSON.stringify(status), { expirationTtl: 604800 });
+      console.log("Canada28 background sync OK:", snapshot.latestIssue, "rows:", rows.length, "durationMs:", status.durationMs);
     } catch (error) {
-      console.error("Canada28 background sync failed:", error?.message || error);
+      const message = error?.message || String(error);
+      const status = {
+        ok: false, startedAt, finishedAt: new Date().toISOString(),
+        durationMs: Date.now() - startedMs, error: message
+      };
+      try { await env.DRAW_KV.put("sync-status", JSON.stringify(status), { expirationTtl: 604800 }); } catch (kvError) {
+        console.error("Could not save sync failure status:", kvError?.message || kvError);
+      }
+      console.error("Canada28 background sync failed:", message);
     }
   },
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, source: "jnd28-kj.net" });
+      let snapshot = null, syncStatus = null;
+      if (env.DRAW_KV) {
+        try {
+          [snapshot, syncStatus] = await Promise.all([
+            env.DRAW_KV.get("latest-snapshot", "json"),
+            env.DRAW_KV.get("sync-status", "json")
+          ]);
+        } catch (error) {
+          return json({ ok: false, source: "jnd28-kj.net", kv: "unavailable", error: error?.message || String(error) }, 503);
+        }
+      }
+      const ageMs = snapshot?.syncedAt ? Math.max(0, Date.now() - Date.parse(snapshot.syncedAt)) : null;
+      return json({
+        ok: !!env.DRAW_KV,
+        source: "jnd28-kj.net",
+        kv: env.DRAW_KV ? "connected" : "missing",
+        snapshot: snapshot ? {
+          syncedAt: snapshot.syncedAt,
+          ageSeconds: ageMs == null ? null : Math.floor(ageMs / 1000),
+          stale: ageMs == null || ageMs > 120000,
+          latestIssue: snapshot.latestIssue,
+          rowCount: Array.isArray(snapshot.rows) ? snapshot.rows.length : 0
+        } : null,
+        lastSync: syncStatus
+      });
     }
 
     if (url.pathname === "/api/archive" || url.pathname === "/api/latest") {
