@@ -126,7 +126,7 @@ async function pollLatest(){
    if((!day||(day>=from&&day<=to)) && r.issue!=null) map.set(String(r.issue),r);
   }
   const next=[...map.values()].sort((a,b)=>Number(b.issue)-Number(a.issue));
-  const changed=next.length!==allRows.length || (next[0]&&allRows[0]&&String(next[0].issue)!==String(allRows[0].issue));
+  const changed=next.length!==allRows.length || (next[0]&&allRows[0]&&(String(next[0].issue)!==String(allRows[0].issue)||JSON.stringify(next[0].n)!==JSON.stringify(allRows[0].n)||String(next[0].time)!==String(allRows[0].time)));
   allRows=next;
   lastLiveCheck=Date.now();
   if(changed) render(allRows,archiveMeta);
