@@ -54,10 +54,12 @@ export default {
         const results = [];
         for (let index = 0; index < chunks.length; index++) {
           const chunk = chunks[index];
-          const api = new URL("https://jnd28-kj.net/api/search");
-          api.searchParams.set("start_date", chunk.start);
-          api.searchParams.set("end_date", chunk.end);
-          const cacheKey = new Request(api.toString(), { method: "GET" });
+          // 上游历史接口示例使用 %20 编码日期中的空格；
+          // 不使用 URLSearchParams（它会把空格编码成 +），避免上游解析不一致。
+          const apiUrl = "https://jnd28-kj.net/api/search?start_date=" +
+            encodeURIComponent(chunk.start) + "&end_date=" +
+            encodeURIComponent(chunk.end);
+          const cacheKey = new Request(apiUrl, { method: "GET" });
           let data = null;
           const cached = await cache.match(cacheKey);
           if (cached) {
@@ -72,7 +74,7 @@ export default {
           if (data === null) {
             let response;
             for (let attempt = 0; attempt < 4; attempt++) {
-              response = await fetch(api.toString(), {
+              response = await fetch(apiUrl, {
                 headers: {
                   "Accept": "application/json",
                   "User-Agent": "Canada28Dashboard/1.0"
