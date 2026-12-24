@@ -67,7 +67,7 @@ function computeJump(rows,i,j){
  return {events,active,jumps,prev,lastEvent,periodsSinceLastEvent};
 }
 let scratchIssue='';
-let scratchRevealed=[false,false,false];
+let scratchRevealed=[false,false,false,false];
 function drawScratchCard(canvas,index){
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  const w=canvas.width=176,h=canvas.height=176;
@@ -107,15 +107,14 @@ function revealScratch(index){
  updateScratchSum();
 }
 function updateScratchSum(){
- const all=scratchRevealed.every(Boolean);
- const sum=all&&allRows[0]?allRows[0].n.reduce((a,b)=>a+Number(b),0):null;
- $('scratchSum').textContent=all?'和值：'+sum:'';
+ $('scratchSum').textContent=scratchRevealed[3]?'本期和值已刮开':'';
 }
 function renderScratch(row,forceReset=false){
  if(!row||!Array.isArray(row.n))return;
  if(forceReset||scratchIssue!==String(row.issue)){
-  scratchIssue=String(row.issue);scratchRevealed=[false,false,false];
-  $('scratchRow').innerHTML=row.n.map((v,i)=>'<div class="scratch-item"><div class="scratch-wrap"><div class="scratch-value">'+Number(v)+'</div><canvas class="scratch-canvas" data-scratch="'+i+'" aria-label="刮开第'+(i+1)+'位"></canvas></div><span class="scratch-caption">第'+(i+1)+'位</span></div>').join('');
+  scratchIssue=String(row.issue);scratchRevealed=[false,false,false,false];
+  const scratchValues=[...row.n.map(Number),row.n.reduce((sum,v)=>sum+Number(v),0)];
+  $('scratchRow').innerHTML=scratchValues.map((v,i)=>'<div class="scratch-item"><div class="scratch-wrap"><div class="scratch-value">'+v+'</div><canvas class="scratch-canvas" data-scratch="'+i+'" aria-label="刮开'+(i===3?'本期和值':'第'+(i+1)+'位')+'"></canvas></div><span class="scratch-caption">'+(i===3?'本期和值':'第'+(i+1)+'位')+'</span></div>').join('');
   $('scratchRow').querySelectorAll('canvas').forEach((canvas,i)=>drawScratchCard(canvas,i));
   $('scratchSum').textContent='';
  }
