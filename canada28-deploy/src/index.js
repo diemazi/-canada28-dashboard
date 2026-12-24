@@ -72,19 +72,29 @@ export default {
             }
           }
           if (data === null) {
-            let response;
-            for (let attempt = 0; attempt < 4; attempt++) {
-              response = await fetch(apiUrl, {
-                headers: {
-                  "Accept": "application/json",
-                  "User-Agent": "Canada28Dashboard/1.0"
-                }
-              });
-              if (response.status !== 429 && response.status < 500) break;
-              if (attempt < 3) {
-                const waitMs = Math.min(15000, 2000 * (2 ** attempt));
-                await new Promise(resolve => setTimeout(resolve, waitMs));
+            let response = null;
+            let lastFetchError = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              try {
+                response = await fetch(apiUrl, {
+                  headers: {
+                    "Accept": "application/json",
+                    "User-Agent": "Canada28Dashboard/1.0"
+                  },
+                  signal: AbortSignal.timeout(12000)
+                });
+                if (response.status !== 429 && response.status < 500) break;
+                lastFetchError = new Error("上游 HTTP " + response.status);
+              } catch (fetchError) {
+                lastFetchError = fetchError;
+                response = null;
               }
+              if (attempt < 2) {
+                await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+              }
+            }
+            if (!response) {
+              throw new Error("上游开奖接口连续超时或网络失败：" + (lastFetchError?.message || "未知错误"));
             }
             if (!response.ok) {
               throw new Error("开奖接口返回 HTTP " + response.status + "（已自动重试）");
