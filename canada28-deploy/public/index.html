@@ -80,9 +80,8 @@ function computeJump(rows,i,j){
   }
   if(paused){
    if(v==='和'){
-    jumps++;
-    if(jumps===8&&!active){active={issue:r.issue,time:r.time,post:0,breakIssue:null,closed:false};events.push(active);}
-    else if(active){active.post++;}
+    // Consecutive ties during the same pause count as one single-jump event.
+    // Stay paused without increasing the jump total.
    }else{
     direction=v;
     paused=false;
